@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
+import ErrorBoundary from '../components/common/ErrorBoundary';
 import RiskBadge from '../components/common/RiskBadge';
 import ConfusionMatrixCard from '../components/evaluation/ConfusionMatrixCard';
 import RiskScoreBreakdown from '../components/accounts/RiskScoreBreakdown';
@@ -106,6 +107,7 @@ describe('NetraGraph UI Components', () => {
     );
 
     expect(screen.getByText('72')).toBeInTheDocument();
+    expect(screen.getByText('Fast Pass-Through')).toBeInTheDocument();
     expect(screen.getByText(/R1 • FAST_PASS_THROUGH/)).toBeInTheDocument();
     expect(
       screen.getByText(/Legitimate Behaviour Adjustments Applied/i)
@@ -173,5 +175,25 @@ describe('NetraGraph UI Components', () => {
 
     expect(screen.getByText('45')).toBeInTheDocument();
     expect(screen.getByText('754')).toBeInTheDocument();
+  });
+
+  it('catches rendering errors gracefully in ErrorBoundary', () => {
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    function Boom() {
+      throw new Error('Test widget failure');
+    }
+
+    render(
+      <ErrorBoundary>
+        <Boom />
+      </ErrorBoundary>
+    );
+
+    expect(screen.getByText('Module Render Error')).toBeInTheDocument();
+    expect(screen.getByText('Test widget failure')).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: /Retry Module/i })
+    ).toBeInTheDocument();
+    spy.mockRestore();
   });
 });

@@ -1,6 +1,7 @@
 import { Suspense, lazy, useCallback, useEffect, useState } from 'react';
-import { BrowserRouter, Route, Routes } from 'react-router-dom';
-import { Loader2 } from 'lucide-react';
+import { BrowserRouter, Link, Route, Routes } from 'react-router-dom';
+import { AlertCircle, ArrowLeft, Loader2 } from 'lucide-react';
+import ErrorBoundary from './components/common/ErrorBoundary';
 import Layout from './components/layout/Layout';
 import Dashboard from './pages/Dashboard';
 import {
@@ -21,9 +22,30 @@ const About = lazy(() => import('./pages/About'));
 
 function RouteLoader() {
   return (
-    <div className="rounded-xl border border-slate-800 bg-[#0b1324] p-12 flex items-center justify-center gap-2 text-sm text-slate-300">
-      <Loader2 className="h-4 w-4 animate-spin text-cyan-400" />
+    <div className="glass-card rounded-2xl p-12 flex items-center justify-center gap-2 text-sm text-slate-200">
+      <Loader2 className="h-4 w-4 animate-spin text-cyan-300" />
       Loading module...
+    </div>
+  );
+}
+
+function NotFoundView() {
+  return (
+    <div className="glass-card rounded-2xl p-10 text-center space-y-4">
+      <AlertCircle className="h-9 w-9 text-cyan-300 mx-auto" />
+      <div>
+        <h3 className="text-lg font-semibold text-white">Page Not Found</h3>
+        <p className="text-xs text-slate-300 mt-1">
+          The requested NetraGraph route does not exist.
+        </p>
+      </div>
+      <Link
+        to="/"
+        className="btn-glow inline-flex items-center gap-2 px-5 py-2 rounded-full text-xs font-semibold"
+      >
+        <ArrowLeft className="h-3.5 w-3.5" />
+        Return to Overview
+      </Link>
     </div>
   );
 }
@@ -111,8 +133,9 @@ export default function App() {
         analysisMessage={analysisMessage}
         onClearAnalysisMessage={() => setAnalysisMessage(null)}
       >
-        <Suspense fallback={<RouteLoader />}>
-          <Routes>
+        <ErrorBoundary>
+          <Suspense fallback={<RouteLoader />}>
+            <Routes>
             <Route
               path="/"
               element={
@@ -197,8 +220,10 @@ export default function App() {
               }
             />
             <Route path="/about" element={<About />} />
+            <Route path="*" element={<NotFoundView />} />
           </Routes>
         </Suspense>
+        </ErrorBoundary>
       </Layout>
     </BrowserRouter>
   );

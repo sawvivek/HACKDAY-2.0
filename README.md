@@ -51,8 +51,11 @@ MongoDB Persistence & React Intelligence Dashboard
 ```text
 Hackday-2.0/
 ├── client/                  # React + Vite + Tailwind + Cytoscape + Recharts
+│   ├── public/              # Custom favicon.svg, generated backgrounds/, & showcase images/
 │   └── src/
-│       ├── components/      # layout, dashboard, graph, accounts, evaluation, common
+│       ├── components/      # layout, dashboard, graph, accounts, evaluation, common (NetraGraphLogo, ErrorBoundary, RiskBadge)
+│       ├── context/         # ThemeContext (4 color themes + 3 visual backdrops)
+│       ├── hooks/           # useDebounce search hook
 │       ├── pages/           # 8 interactive pages (Overview, Network, Accounts, Clusters, Evaluation, Review Queue, Datasets, About)
 │       └── services/api.js
 ├── server/                  # Express REST API + JS Graph & Analytics Services
@@ -130,7 +133,11 @@ cd client
 npm test
 ```
 
-Frontend suites (`2` files, `9` tests) cover core UI components (`RiskBadge`, `Header`, `Sidebar`, `RiskScoreBreakdown`, `ConfusionMatrixCard`) and page flows/error handling (`Dashboard`, `ReviewQueue`, `DatasetManagement`, `About`) in [components.test.jsx](client/src/tests/components.test.jsx) and [pages.test.jsx](client/src/tests/pages.test.jsx).
+Frontend suites (`2` files, `11` tests) cover core UI components (`RiskBadge`, `Header` theme/backdrop toggles, `Sidebar`, `RiskScoreBreakdown`, `ConfusionMatrixCard`, `ErrorBoundary`) and page flows/error handling (`Dashboard`, `ReviewQueue`, `DatasetManagement`, `About`) in [components.test.jsx](client/src/tests/components.test.jsx) and [pages.test.jsx](client/src/tests/pages.test.jsx).
+
+### UI Themes & Backdrops
+- **Color Themes**: Cycle cleanly between **Cosmic Blue**, **Emerald Cyber**, **Solar Violet**, and **Arctic Light** from the header theme button (`localStorage` persisted).
+- **Visual Backdrops**: Toggle between **Command Ops**, **Holo Glass**, and **Minimal Mesh** from the header backdrop button.
 
 ---
 

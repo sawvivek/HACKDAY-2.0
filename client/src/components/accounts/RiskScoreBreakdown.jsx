@@ -1,5 +1,15 @@
 import { CheckCircle2, ShieldAlert } from 'lucide-react';
 
+const SIGNAL_LABELS = {
+  fastPassThrough: 'Fast Pass-Through',
+  fanInFanOut: 'Fan-In / Fan-Out',
+  circularFlow: 'Circular Flow',
+  layeringChain: 'Layering Chain',
+  newAccount: 'New Account Spike',
+  crossBankHopping: 'Cross-Bank Hopping',
+  structuring: 'Structuring Activity',
+};
+
 export default function RiskScoreBreakdown({ prediction }) {
   if (!prediction) return null;
 
@@ -46,7 +56,9 @@ export default function RiskScoreBreakdown({ prediction }) {
               key={sig}
               className="p-2.5 rounded-xl glass-subcard flex items-center justify-between"
             >
-              <span className="text-slate-200 truncate pr-2">{sig}</span>
+              <span className="text-slate-200 truncate pr-2">
+                {SIGNAL_LABELS[sig] || sig}
+              </span>
               <span className="font-mono font-semibold text-amber-300">
                 +{pts}
               </span>
