@@ -49,6 +49,13 @@ describe('NetraGraph UI Components', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /Run Full Analysis/i }));
     expect(onRunAnalysis).toHaveBeenCalledWith('ds1');
+
+    fireEvent.click(
+      screen.getByRole('button', { name: /Dismiss synthetic data banner/i })
+    );
+    expect(
+      screen.queryByText(/SIMULATION — SYNTHETIC DATA ONLY/i)
+    ).not.toBeInTheDocument();
   });
 
   it('renders Sidebar with all 8 navigation modules', () => {

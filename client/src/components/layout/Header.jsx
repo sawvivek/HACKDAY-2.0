@@ -1,9 +1,11 @@
+import { useState } from 'react';
 import {
   AlertTriangle,
   CheckCircle2,
   Loader2,
   Play,
   RefreshCw,
+  X,
   XCircle,
 } from 'lucide-react';
 
@@ -17,23 +19,37 @@ export default function Header({
   onRunAnalysis,
   runningAnalysis = false,
 }) {
+  const [bannerDismissed, setBannerDismissed] = useState(false);
   const isConnected = health?.database?.readyState === 1;
   const activeDataset = datasets.find((d) => d._id === selectedDatasetId);
 
   return (
     <header className="border-b border-slate-800/80 bg-[#0b1324]/95 backdrop-blur">
-      <div className="px-6 py-2 bg-amber-500/10 border-b border-amber-500/20 flex items-center justify-between gap-3 text-xs text-amber-200">
-        <div className="flex items-center gap-2 font-medium">
-          <AlertTriangle className="h-3.5 w-3.5 text-amber-400 shrink-0" />
-          <span>
-            SIMULATION — SYNTHETIC DATA ONLY. A risk flag is not proof of
-            wrongdoing. Results are intended for human review.
-          </span>
+      {!bannerDismissed && (
+        <div className="px-6 py-2 bg-amber-500/10 border-b border-amber-500/20 flex items-center justify-between gap-3 text-xs text-amber-200">
+          <div className="flex items-center gap-2 font-medium">
+            <AlertTriangle className="h-3.5 w-3.5 text-amber-400 shrink-0" />
+            <span>
+              SIMULATION — SYNTHETIC DATA ONLY. A risk flag is not proof of
+              wrongdoing. Results are intended for human review.
+            </span>
+          </div>
+          <div className="flex items-center gap-3 shrink-0">
+            <span className="hidden md:inline text-amber-300/80 font-mono">
+              5 Fictional Banks • JS Graph Engine
+            </span>
+            <button
+              type="button"
+              onClick={() => setBannerDismissed(true)}
+              className="p-0.5 rounded hover:bg-amber-500/20 text-amber-300 cursor-pointer"
+              aria-label="Dismiss synthetic data banner"
+              title="Dismiss banner"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
         </div>
-        <span className="hidden md:inline text-amber-300/80 font-mono">
-          5 Fictional Banks • JS Graph Engine
-        </span>
-      </div>
+      )}
 
       <div className="px-6 py-3.5 flex flex-wrap items-center justify-between gap-4">
         <div>

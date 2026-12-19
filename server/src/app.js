@@ -21,6 +21,26 @@ export function createApp() {
   );
   app.use(express.json({ limit: '2mb' }));
 
+  app.get('/', (req, res) => {
+    const db = getDbStatus();
+    res.status(200).json({
+      success: true,
+      service: 'NetraGraph Backend API',
+      status: db.readyState === 1 ? 'ok' : 'degraded',
+      database: db.status,
+      frontendUrl: allowedOrigin,
+      endpoints: {
+        health: '/api/health',
+        datasets: '/api/datasets',
+        analysisSummary: '/api/analysis/summary',
+        networkGraph: '/api/analysis/network',
+        predictions: '/api/analysis/predictions',
+        clusters: '/api/analysis/clusters',
+        evaluation: '/api/evaluation/metrics',
+      },
+    });
+  });
+
   app.get('/api/health', (req, res) => {
     const db = getDbStatus();
     res.status(200).json({

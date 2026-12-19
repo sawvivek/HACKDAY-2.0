@@ -48,6 +48,15 @@ export default function Layout({
           )}
           {children}
         </main>
+        <footer className="px-6 py-2.5 border-t border-slate-800/70 bg-[#090f1d] text-[11px] text-slate-500 flex flex-wrap items-center justify-between gap-2">
+          <span>
+            SIMULATION — SYNTHETIC DATA ONLY • A risk flag is not proof of
+            wrongdoing. Results are intended for human review.
+          </span>
+          <span className="font-mono text-slate-500">
+            5 Fictional Banks • JS Graph Engine
+          </span>
+        </footer>
       </div>
     </div>
   );
