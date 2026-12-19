@@ -48,9 +48,10 @@ flowchart TD
 1. **Database & API Server (`server/src/server.js` -> `server/src/app.js`)**: Connects to MongoDB via Mongoose (`server/src/config/db.js`), applies CORS & `X-Content-Type-Options: nosniff`, exposes `GET /api/health`, and mounts REST routes for datasets, accounts, transactions, analysis, evaluation, and CSV export.
 2. **React Client (`client/src/main.jsx` -> `client/src/App.jsx`)**: Wraps the application in `ThemeProvider` (`Cosmic Blue`, `Emerald Cyber`, `Solar Violet`, `Arctic Light`, plus switchable cyber-glass backdrops `Command Ops`, `Holo Glass`, `Minimal Mesh`), checks `/api/health`, fetches existing `DatasetRun` records, and wraps lazy-loaded routes inside `<ErrorBoundary>`.
 
-### Step 2 — Synthetic Dataset Generation (`server/src/services/dataGenerator.service.js`)
-Triggered via **Dataset Management** (`POST /api/datasets/generate`):
+### Step 2 — Synthetic Dataset Generation & Incremental Appending (`server/src/services/dataGenerator.service.js`)
+Triggered via **Dataset Management** (`POST /api/datasets/generate` or `POST /api/datasets/:id/append`):
 1. Uses a deterministic seeded PRNG (`server/src/utils/seededRandom.js`, default seed `netragraph-2026`, `800` accounts, `10,000` transactions over `30` simulated days) across 5 fictional banks (`Bank Alpha`–`Bank Epsilon`) and 6 channels (`ACH`, `WIRE`, `UPI`, `CARD`, `IMPS`, `INTERNAL`).
+2. Supports **appending additional accounts, transactions, custom records, or additional suspicious rings directly onto the same existing dataset** (`POST /api/datasets/:id/append`) while preserving ID uniqueness (`ACC*` / `TXN*`), ground-truth labels, timeline bounds, and cache invalidation.
 2. **Hard Legitimate Benchmark Hubs** are simulated alongside regular users so false positives are rigorously stress-tested:
    - `SLOW_MERCHANT` (high customer fan-in with batch slow settlement)
    - `SCHEDULED_PAYROLL` (scheduled cyclical salary fan-out)
@@ -98,7 +99,7 @@ Triggered via **Run Full Analysis** in the Header, Dashboard, or Dataset Managem
 4. **Cluster Investigation (`/clusters`, `Clusters.jsx`)**: Inspects detected multi-bank clusters with member risk rankings, entry/exit accounts, localized cluster Cytoscape graph, and chronological supporting transaction timeline.
 5. **Evaluation Metrics (`/evaluation`, `Evaluation.jsx`)**: Confusion matrices for Proposed vs. Naive Baseline, Experiment D threshold sweep curve, Experiment E per-pattern recall bars, Experiment F false positives by account type & hard legitimate benchmarks, plus interactive weight/threshold tuning.
 6. **Review Queue (`/review-queue`, `ReviewQueue.jsx`)**: Searchable (debounced), sortable, filterable human investigator triage table with CSV export (`GET /api/export/predictions`).
-7. **Dataset Management (`/datasets`, `DatasetManagement.jsx`)**: Generate new seeded runs, trigger/re-run analysis, export CSV datasets (`accounts`, `transactions`, `predictions`, `evaluation`), and perform two-step confirmed deletion.
+7. **Dataset Management (`/datasets`, `DatasetManagement.jsx`)**: Generate new seeded runs, append additional synthetic accounts, transactions, custom transfers, or suspicious rings onto the same selected dataset, trigger/re-run analysis, export CSV datasets (`accounts`, `transactions`, `predictions`, `evaluation`), and perform two-step confirmed deletion.
 8. **About & Limitations (`/about`, `About.jsx`)**: Documents methodology, architecture overview, synthetic disclaimer, and analytical caveats.
 
 ---
@@ -195,9 +196,9 @@ cd server
 npm test
 ```
 
-Backend suites (`4` files, `27` tests) cover:
+Backend suites (`4` files, `28` tests) cover:
 - Seeded generator reproducibility, reference validation, and label isolation ([dataGenerator.test.js](server/tests/dataGenerator.test.js))
-- Dataset CRUD APIs & MongoDB persistence ([api.test.js](server/tests/api.test.js))
+- Dataset CRUD APIs, same-dataset incremental appending (`POST /api/datasets/:id/append`), & MongoDB persistence ([api.test.js](server/tests/api.test.js))
 - `MultiDirectedGraph` preservation, time-respecting paths, FIFO dwell approximation, graph caching, feature APIs & CSV exports ([graphAndFeatures.test.js](server/tests/graphAndFeatures.test.js))
 - All 6 pattern detectors, configurable scoring, clustering, evaluation experiments A–F, and full analysis pipeline APIs ([detectionAndEvaluation.test.js](server/tests/detectionAndEvaluation.test.js))
 
@@ -208,14 +209,14 @@ npm test
 npm run build
 ```
 
-Frontend suites (`2` files, `11` tests) cover core UI components (`RiskBadge`, `Header` theme/backdrop toggles, `Sidebar`, `RiskScoreBreakdown`, `ConfusionMatrixCard`, `ErrorBoundary`) and page flows/error handling (`Dashboard`, `ReviewQueue`, `DatasetManagement`, `About`) in [components.test.jsx](client/src/tests/components.test.jsx) and [pages.test.jsx](client/src/tests/pages.test.jsx).
+Frontend suites (`2` files, `12` tests) cover core UI components (`RiskBadge`, `Header` theme/backdrop toggles, `Sidebar`, `RiskScoreBreakdown`, `ConfusionMatrixCard`, `ErrorBoundary`) and page flows/error handling (`Dashboard`, `ReviewQueue`, `DatasetManagement` append & delete confirmation, `About`) in [components.test.jsx](client/src/tests/components.test.jsx) and [pages.test.jsx](client/src/tests/pages.test.jsx).
 
 ---
 
 ## Key REST API Endpoints
 
 - **Health**: `GET /api/health`
-- **Datasets**: `POST /api/datasets/generate`, `GET /api/datasets`, `GET /api/datasets/:id`, `DELETE /api/datasets/:id`
+- **Datasets**: `POST /api/datasets/generate`, `POST /api/datasets/:id/append`, `GET /api/datasets`, `GET /api/datasets/:id`, `DELETE /api/datasets/:id`
 - **Accounts & Transactions**: `GET /api/accounts`, `GET /api/accounts/:accountId`, `GET /api/accounts/:accountId/transactions`, `GET /api/accounts/:accountId/network`, `GET /api/transactions`, `GET /api/transactions/:transactionId`
 - **Analysis**: `POST /api/analysis/run`, `POST /api/analysis/features/run`, `GET /api/analysis/features`, `GET /api/analysis/summary`, `GET /api/analysis/predictions`, `GET /api/analysis/clusters`, `GET /api/analysis/clusters/:clusterId`, `GET /api/analysis/account/:accountId`, `GET /api/analysis/network`, `GET /api/analysis/paths`
 - **Evaluation**: `GET /api/evaluation/metrics`, `GET /api/evaluation/baseline`, `GET /api/evaluation/ablation`, `GET /api/evaluation/thresholds`, `GET /api/evaluation/patterns`

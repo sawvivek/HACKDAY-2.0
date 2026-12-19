@@ -113,6 +113,61 @@ describe('Phase 1 — Express & MongoDB Dataset APIs', () => {
     expect(missingRes.status).toBe(404);
   });
 
+  it('POST /api/datasets/:id/append adds new accounts, transactions, custom records, and suspicious rings to the same dataset', async () => {
+    const emptyErr = await request(app)
+      .post(`/api/datasets/${createdDatasetId}/append`)
+      .send({ addAccounts: 0, addTransactions: 0 });
+    expect(emptyErr.status).toBe(400);
+
+    const invalidRefErr = await request(app)
+      .post(`/api/datasets/${createdDatasetId}/append`)
+      .send({
+        customTransaction: {
+          fromAccount: 'ACC99999',
+          toAccount: 'ACC00001',
+          amount: 500,
+          channel: 'WIRE',
+        },
+      });
+    expect(invalidRefErr.status).toBe(400);
+
+    const appendRes = await request(app)
+      .post(`/api/datasets/${createdDatasetId}/append`)
+      .send({
+        addAccounts: 10,
+        addTransactions: 25,
+        addSuspiciousPattern: 'CIRCULAR_FLOW',
+        customAccount: { bank: 'Bank Beta', accountType: 'Merchant' },
+        customTransaction: {
+          fromAccount: 'ACC00001',
+          toAccount: 'ACC00002',
+          amount: 4500,
+          channel: 'WIRE',
+        },
+      });
+
+    expect(appendRes.status).toBe(200);
+    expect(appendRes.body.success).toBe(true);
+    // 150 + 10 bulk + 4 circular ring + 1 custom merchant = 165 accounts
+    expect(appendRes.body.added.accountsAdded).toBe(15);
+    // 800 + 25 bulk + 4 circular ring + 1 custom txn = 830 transactions
+    expect(appendRes.body.added.transactionsAdded).toBe(30);
+    expect(appendRes.body.data._id).toBe(createdDatasetId);
+    expect(appendRes.body.data.counts.accounts).toBe(165);
+    expect(appendRes.body.data.counts.transactions).toBe(830);
+    expect(appendRes.body.data.analysisStatus).toBe('NOT_RUN');
+
+    const [accCount, txnCount, lblCount] = await Promise.all([
+      Account.countDocuments({ datasetId: createdDatasetId }),
+      Transaction.countDocuments({ datasetId: createdDatasetId }),
+      Label.countDocuments({ datasetId: createdDatasetId }),
+    ]);
+
+    expect(accCount).toBe(165);
+    expect(txnCount).toBe(830);
+    expect(lblCount).toBe(165);
+  });
+
   it('DELETE /api/datasets/:id removes dataset run and cascades all related records', async () => {
     const delRes = await request(app).delete(`/api/datasets/${createdDatasetId}`);
     expect(delRes.status).toBe(200);

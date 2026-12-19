@@ -38,6 +38,11 @@ export async function generateDataset(payload) {
   return data;
 }
 
+export async function appendDatasetData(id, payload) {
+  const { data } = await apiClient.post(`/datasets/${id}/append`, payload);
+  return data;
+}
+
 export async function getDatasets() {
   const { data } = await apiClient.get('/datasets');
   return data;

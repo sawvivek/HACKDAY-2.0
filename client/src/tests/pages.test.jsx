@@ -24,6 +24,8 @@ vi.mock('../services/api', async (importOriginal) => {
     getDashboardSummary: vi.fn(),
     getPredictions: vi.fn(),
     deleteDataset: vi.fn(),
+    appendDatasetData: vi.fn(),
+    getDatasetById: vi.fn(),
   };
 });
 
@@ -180,6 +182,67 @@ describe('NetraGraph Pages & Error States', () => {
     await waitFor(() => {
       expect(api.deleteDataset).toHaveBeenCalledWith('ds1');
     });
+  });
+
+  it('DatasetManagement appends accounts and transactions onto the same selected dataset', async () => {
+    api.appendDatasetData.mockResolvedValueOnce({
+      message: 'Added 50 account(s) and 500 transaction(s) to "Sim #1".',
+      data: { _id: 'ds1', counts: { accounts: 850, transactions: 10500 } },
+    });
+    api.getDatasetById.mockResolvedValueOnce({
+      data: {
+        _id: 'ds1',
+        name: 'Sim #1',
+        sampleAccounts: [],
+        sampleTransactions: [],
+      },
+    });
+    const onRefreshDatasets = vi.fn().mockResolvedValue();
+    const onAnalysisCompleted = vi.fn();
+
+    render(
+      <MemoryRouter>
+        <DatasetManagement
+          datasets={[
+            {
+              _id: 'ds1',
+              name: 'Sim #1',
+              seed: 'seed-1',
+              analysisStatus: 'COMPLETED',
+              counts: {
+                accounts: 800,
+                transactions: 10000,
+                suspiciousNetworks: 7,
+                suspiciousAccounts: 46,
+                legitimateHubs: 10,
+              },
+            },
+          ]}
+          loadingDatasets={false}
+          selectedDatasetId="ds1"
+          onSelectDataset={vi.fn()}
+          onRefreshDatasets={onRefreshDatasets}
+          onAnalysisCompleted={onAnalysisCompleted}
+        />
+      </MemoryRouter>
+    );
+
+    fireEvent.click(
+      screen.getByRole('button', { name: /Append & Re-run Analysis/i })
+    );
+
+    await waitFor(() => {
+      expect(api.appendDatasetData).toHaveBeenCalledWith(
+        'ds1',
+        expect.objectContaining({
+          addAccounts: 50,
+          addTransactions: 500,
+          autoAnalyze: true,
+        })
+      );
+    });
+    expect(onRefreshDatasets).toHaveBeenCalled();
+    expect(onAnalysisCompleted).toHaveBeenCalled();
   });
 
   it('About page displays synthetic-data disclaimer and human review notice', () => {

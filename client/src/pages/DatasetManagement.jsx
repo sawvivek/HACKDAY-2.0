@@ -1,16 +1,19 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   AlertCircle,
   CheckCircle2,
   Database,
   Download,
   Eye,
+  Layers,
   Loader2,
   Play,
+  Plus,
   PlusCircle,
   Trash2,
 } from 'lucide-react';
 import {
+  appendDatasetData,
   deleteDataset,
   extractApiError,
   generateDataset,
@@ -18,6 +21,25 @@ import {
   getExportCsvUrl,
   runFullAnalysis,
 } from '../services/api';
+
+const BANKS = [
+  'Bank Alpha',
+  'Bank Beta',
+  'Bank Gamma',
+  'Bank Delta',
+  'Bank Epsilon',
+];
+const ACCOUNT_TYPES = ['Individual', 'Merchant', 'Payroll', 'Utility', 'Gateway'];
+const CHANNELS = ['WIRE', 'ACH', 'IMPS', 'UPI', 'CARD', 'INTERNAL'];
+const SUSPICIOUS_PATTERNS = [
+  { value: 'NONE', label: 'None (Normal Traffic Only)' },
+  { value: 'FAN_IN_FAN_OUT', label: 'Fan-In / Fan-Out Hub' },
+  { value: 'LAYERING_CHAIN', label: 'Cross-Bank Layering Chain' },
+  { value: 'CIRCULAR_FLOW', label: 'Circular Flow Loop' },
+  { value: 'STRUCTURING', label: 'Structuring Burst' },
+  { value: 'DORMANT_ACTIVE', label: 'Dormant-Then-Active Burst' },
+  { value: 'CROSS_BANK_HOPPING', label: 'Rapid Cross-Bank Hopping' },
+];
 
 export default function DatasetManagement({
   datasets,
@@ -27,8 +49,11 @@ export default function DatasetManagement({
   onRefreshDatasets,
   onAnalysisCompleted,
 }) {
+  const [studioMode, setStudioMode] = useState(
+    datasets.length > 0 ? 'append' : 'create'
+  );
   const [form, setForm] = useState({
-    name: 'NetraGraph Sim Run #2',
+    name: `NetraGraph Sim Run #${datasets.length + 1}`,
     seed: 'netragraph-2026',
     accountCount: 800,
     transactionCount: 10000,
@@ -36,7 +61,24 @@ export default function DatasetManagement({
     structuringThreshold: 10000,
   });
 
+  const [appendForm, setAppendForm] = useState({
+    targetDatasetId: selectedDatasetId || datasets[0]?._id || '',
+    addAccounts: 50,
+    addTransactions: 500,
+    addSuspiciousPattern: 'NONE',
+    autoAnalyze: true,
+    includeCustomAccount: false,
+    customBank: 'Bank Alpha',
+    customAccountType: 'Individual',
+    includeCustomTxn: false,
+    fromAccount: '',
+    toAccount: '',
+    customAmount: 8500,
+    customChannel: 'WIRE',
+  });
+
   const [generating, setGenerating] = useState(false);
+  const [appending, setAppending] = useState(false);
   const [selectedDataset, setSelectedDataset] = useState(null);
   const [loadingDetails, setLoadingDetails] = useState(false);
   const [confirmDeleteId, setConfirmDeleteId] = useState(null);
@@ -44,6 +86,25 @@ export default function DatasetManagement({
   const [analyzingId, setAnalyzingId] = useState(null);
   const [statusMsg, setStatusMsg] = useState(null);
   const [errorMsg, setErrorMsg] = useState(null);
+
+  useEffect(() => {
+    if (datasets.length === 0) {
+      setStudioMode('create');
+      return;
+    }
+    setAppendForm((prev) => {
+      const stillValid = datasets.some((d) => d._id === prev.targetDatasetId);
+      const nextTarget =
+        selectedDatasetId && datasets.some((d) => d._id === selectedDatasetId)
+          ? selectedDatasetId
+          : stillValid
+            ? prev.targetDatasetId
+            : datasets[0]._id;
+      return nextTarget !== prev.targetDatasetId
+        ? { ...prev, targetDatasetId: nextTarget }
+        : prev;
+    });
+  }, [datasets, selectedDatasetId]);
 
   async function handleGenerate(e) {
     e.preventDefault();
@@ -62,9 +123,11 @@ export default function DatasetManagement({
       });
 
       setStatusMsg(
-        `Generated "${res.data.name}" (${res.data.counts.accounts} accounts, ${res.data.counts.transactions} transactions) in MongoDB.`
+        `Generated "${res.data.name}" (${res.data.counts.accounts} accounts, ${res.data.counts.transactions} transactions) in MongoDB. Studio switched to "Add to Same Dataset" if you want to append more data.`
       );
       onSelectDataset?.(res.data._id);
+      setAppendForm((prev) => ({ ...prev, targetDatasetId: res.data._id }));
+      setStudioMode('append');
       await onRefreshDatasets();
       await handleInspect(res.data._id);
     } catch (err) {
@@ -72,6 +135,64 @@ export default function DatasetManagement({
     } finally {
       setGenerating(false);
     }
+  }
+
+  async function handleAppend(e) {
+    e.preventDefault();
+    const targetId = appendForm.targetDatasetId || selectedDatasetId;
+    if (!targetId) {
+      setErrorMsg('Select an existing dataset first.');
+      return;
+    }
+
+    setAppending(true);
+    setErrorMsg(null);
+    setStatusMsg(null);
+
+    try {
+      const payload = {
+        addAccounts: Number(appendForm.addAccounts) || 0,
+        addTransactions: Number(appendForm.addTransactions) || 0,
+        addSuspiciousPattern: appendForm.addSuspiciousPattern || 'NONE',
+        autoAnalyze: Boolean(appendForm.autoAnalyze),
+      };
+
+      if (appendForm.includeCustomAccount) {
+        payload.customAccount = {
+          bank: appendForm.customBank,
+          accountType: appendForm.customAccountType,
+        };
+      }
+
+      if (appendForm.includeCustomTxn) {
+        payload.customTransaction = {
+          fromAccount: appendForm.fromAccount.trim().toUpperCase(),
+          toAccount: appendForm.toAccount.trim().toUpperCase(),
+          amount: Number(appendForm.customAmount),
+          channel: appendForm.customChannel,
+        };
+      }
+
+      const res = await appendDatasetData(targetId, payload);
+      setStatusMsg(res.message);
+      onSelectDataset?.(targetId);
+      await onRefreshDatasets();
+      if (appendForm.autoAnalyze) {
+        onAnalysisCompleted?.();
+      }
+      await handleInspect(targetId);
+    } catch (err) {
+      setErrorMsg(extractApiError(err));
+    } finally {
+      setAppending(false);
+    }
+  }
+
+  function handleTargetCardForAppend(id) {
+    onSelectDataset?.(id);
+    setAppendForm((prev) => ({ ...prev, targetDatasetId: id }));
+    setStudioMode('append');
+    setErrorMsg(null);
   }
 
   async function handleInspect(id) {
@@ -140,133 +261,415 @@ export default function DatasetManagement({
       )}
 
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
-        <form
-          onSubmit={handleGenerate}
-          className="glass-card rounded-2xl p-5 space-y-4"
-        >
+        <div className="glass-card rounded-2xl p-5 space-y-4">
           <div className="flex items-center gap-2 border-b border-white/10 pb-3">
             <PlusCircle className="h-5 w-5 text-cyan-300" />
             <h3 className="text-base font-semibold text-white">
-              Generate Synthetic Dataset
+              Dataset Studio
             </h3>
           </div>
 
-          <div>
-            <label className="block text-xs font-medium text-slate-200 mb-1">
-              Simulation Name
-            </label>
-            <input
-              type="text"
-              value={form.name}
-              onChange={(e) => setForm({ ...form, name: e.target.value })}
-              className="w-full glass-input rounded-xl px-3.5 py-2 text-sm"
-              required
-            />
+          <div className="grid grid-cols-2 gap-1.5 p-1 rounded-full glass-subcard text-xs font-medium">
+            <button
+              type="button"
+              disabled={datasets.length === 0}
+              onClick={() => setStudioMode('append')}
+              className={`px-3 py-1.5 rounded-full transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
+                studioMode === 'append'
+                  ? 'btn-glow font-semibold'
+                  : 'text-slate-300 hover:text-white'
+              }`}
+            >
+              Add to Same Dataset
+            </button>
+            <button
+              type="button"
+              onClick={() => setStudioMode('create')}
+              className={`px-3 py-1.5 rounded-full transition cursor-pointer ${
+                studioMode === 'create'
+                  ? 'btn-glow font-semibold'
+                  : 'text-slate-300 hover:text-white'
+              }`}
+            >
+              Create New Dataset
+            </button>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs font-medium text-slate-200 mb-1">
-                Random Seed
+          {studioMode === 'append' && datasets.length > 0 ? (
+            <form onSubmit={handleAppend} className="space-y-3.5">
+              <div>
+                <label className="block text-xs font-medium text-slate-200 mb-1">
+                  Target Existing Dataset
+                </label>
+                <select
+                  value={appendForm.targetDatasetId}
+                  onChange={(e) => {
+                    setAppendForm({
+                      ...appendForm,
+                      targetDatasetId: e.target.value,
+                    });
+                    onSelectDataset?.(e.target.value);
+                  }}
+                  aria-label="Target Existing Dataset"
+                  className="w-full glass-input rounded-xl px-3 py-2 text-xs"
+                >
+                  {datasets.map((ds) => (
+                    <option key={ds._id} value={ds._id} className="bg-[#09122e]">
+                      {ds.name} ({ds.counts.accounts} accts • {ds.counts.transactions} txns)
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-medium text-slate-200 mb-1">
+                    + Add Accounts (0–1000)
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    max={1000}
+                    value={appendForm.addAccounts}
+                    onChange={(e) =>
+                      setAppendForm({
+                        ...appendForm,
+                        addAccounts: e.target.value,
+                      })
+                    }
+                    className="w-full glass-input rounded-xl px-3 py-2 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-200 mb-1">
+                    + Add Txns (0–15000)
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    max={15000}
+                    value={appendForm.addTransactions}
+                    onChange={(e) =>
+                      setAppendForm({
+                        ...appendForm,
+                        addTransactions: e.target.value,
+                      })
+                    }
+                    className="w-full glass-input rounded-xl px-3 py-2 text-sm"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-slate-200 mb-1">
+                  Optional Planted Suspicious Ring
+                </label>
+                <select
+                  value={appendForm.addSuspiciousPattern}
+                  onChange={(e) =>
+                    setAppendForm({
+                      ...appendForm,
+                      addSuspiciousPattern: e.target.value,
+                    })
+                  }
+                  className="w-full glass-input rounded-xl px-3 py-2 text-xs"
+                >
+                  {SUSPICIOUS_PATTERNS.map((pat) => (
+                    <option
+                      key={pat.value}
+                      value={pat.value}
+                      className="bg-[#09122e]"
+                    >
+                      {pat.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="p-3 rounded-xl glass-subcard space-y-2.5 text-xs">
+                <label className="inline-flex items-center gap-2 text-slate-200 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={appendForm.includeCustomAccount}
+                    onChange={(e) =>
+                      setAppendForm({
+                        ...appendForm,
+                        includeCustomAccount: e.target.checked,
+                      })
+                    }
+                    className="rounded border-white/20"
+                  />
+                  <span>Also add a specific custom account</span>
+                </label>
+                {appendForm.includeCustomAccount && (
+                  <div className="grid grid-cols-2 gap-2">
+                    <select
+                      value={appendForm.customBank}
+                      onChange={(e) =>
+                        setAppendForm({
+                          ...appendForm,
+                          customBank: e.target.value,
+                        })
+                      }
+                      className="glass-input rounded-lg px-2.5 py-1.5 text-xs"
+                    >
+                      {BANKS.map((b) => (
+                        <option key={b} value={b} className="bg-[#09122e]">
+                          {b}
+                        </option>
+                      ))}
+                    </select>
+                    <select
+                      value={appendForm.customAccountType}
+                      onChange={(e) =>
+                        setAppendForm({
+                          ...appendForm,
+                          customAccountType: e.target.value,
+                        })
+                      }
+                      className="glass-input rounded-lg px-2.5 py-1.5 text-xs"
+                    >
+                      {ACCOUNT_TYPES.map((t) => (
+                        <option key={t} value={t} className="bg-[#09122e]">
+                          {t}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+
+                <label className="inline-flex items-center gap-2 text-slate-200 cursor-pointer pt-1">
+                  <input
+                    type="checkbox"
+                    checked={appendForm.includeCustomTxn}
+                    onChange={(e) =>
+                      setAppendForm({
+                        ...appendForm,
+                        includeCustomTxn: e.target.checked,
+                      })
+                    }
+                    className="rounded border-white/20"
+                  />
+                  <span>Also add a specific custom transfer</span>
+                </label>
+                {appendForm.includeCustomTxn && (
+                  <div className="grid grid-cols-2 gap-2">
+                    <input
+                      type="text"
+                      placeholder="From (e.g. ACC00001)"
+                      value={appendForm.fromAccount}
+                      onChange={(e) =>
+                        setAppendForm({
+                          ...appendForm,
+                          fromAccount: e.target.value,
+                        })
+                      }
+                      className="glass-input rounded-lg px-2.5 py-1.5 text-xs font-mono"
+                      required
+                    />
+                    <input
+                      type="text"
+                      placeholder="To (e.g. ACC00002)"
+                      value={appendForm.toAccount}
+                      onChange={(e) =>
+                        setAppendForm({
+                          ...appendForm,
+                          toAccount: e.target.value,
+                        })
+                      }
+                      className="glass-input rounded-lg px-2.5 py-1.5 text-xs font-mono"
+                      required
+                    />
+                    <input
+                      type="number"
+                      min={1}
+                      step="any"
+                      placeholder="Amount ($)"
+                      value={appendForm.customAmount}
+                      onChange={(e) =>
+                        setAppendForm({
+                          ...appendForm,
+                          customAmount: e.target.value,
+                        })
+                      }
+                      className="glass-input rounded-lg px-2.5 py-1.5 text-xs font-mono"
+                      required
+                    />
+                    <select
+                      value={appendForm.customChannel}
+                      onChange={(e) =>
+                        setAppendForm({
+                          ...appendForm,
+                          customChannel: e.target.value,
+                        })
+                      }
+                      className="glass-input rounded-lg px-2.5 py-1.5 text-xs"
+                    >
+                      {CHANNELS.map((c) => (
+                        <option key={c} value={c} className="bg-[#09122e]">
+                          {c}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
+              </div>
+
+              <label className="flex items-center gap-2 text-xs text-slate-200 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={appendForm.autoAnalyze}
+                  onChange={(e) =>
+                    setAppendForm({
+                      ...appendForm,
+                      autoAnalyze: e.target.checked,
+                    })
+                  }
+                  className="rounded border-white/20"
+                />
+                <span>Auto re-run analysis pipeline after appending</span>
               </label>
-              <input
-                type="text"
-                value={form.seed}
-                onChange={(e) => setForm({ ...form, seed: e.target.value })}
-                className="w-full glass-input rounded-xl px-3.5 py-2 text-sm font-mono"
-                required
-              />
-            </div>
 
-            <div>
-              <label className="block text-xs font-medium text-slate-200 mb-1">
-                Simulated Days
-              </label>
-              <input
-                type="number"
-                min={7}
-                max={90}
-                value={form.simulationDays}
-                onChange={(e) =>
-                  setForm({ ...form, simulationDays: e.target.value })
-                }
-                className="w-full glass-input rounded-xl px-3.5 py-2 text-sm"
-                required
-              />
-            </div>
-          </div>
+              <button
+                type="submit"
+                disabled={appending}
+                className="w-full btn-glow inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full font-semibold text-sm disabled:opacity-50 cursor-pointer"
+              >
+                {appending ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    Appending Data...
+                  </>
+                ) : (
+                  <>
+                    <Layers className="h-4 w-4" />
+                    {appendForm.autoAnalyze
+                      ? 'Append & Re-run Analysis'
+                      : 'Append Data to Same Dataset'}
+                  </>
+                )}
+              </button>
+            </form>
+          ) : (
+            <form onSubmit={handleGenerate} className="space-y-4">
+              <div>
+                <label className="block text-xs font-medium text-slate-200 mb-1">
+                  Simulation Name
+                </label>
+                <input
+                  type="text"
+                  value={form.name}
+                  onChange={(e) => setForm({ ...form, name: e.target.value })}
+                  className="w-full glass-input rounded-xl px-3.5 py-2 text-sm"
+                  required
+                />
+              </div>
 
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs font-medium text-slate-200 mb-1">
-                Accounts (100–2000)
-              </label>
-              <input
-                type="number"
-                min={100}
-                max={2000}
-                value={form.accountCount}
-                onChange={(e) =>
-                  setForm({ ...form, accountCount: e.target.value })
-                }
-                className="w-full glass-input rounded-xl px-3.5 py-2 text-sm"
-                required
-              />
-            </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-medium text-slate-200 mb-1">
+                    Random Seed
+                  </label>
+                  <input
+                    type="text"
+                    value={form.seed}
+                    onChange={(e) => setForm({ ...form, seed: e.target.value })}
+                    className="w-full glass-input rounded-xl px-3.5 py-2 text-sm font-mono"
+                    required
+                  />
+                </div>
 
-            <div>
-              <label className="block text-xs font-medium text-slate-200 mb-1">
-                Transactions (500–30000)
-              </label>
-              <input
-                type="number"
-                min={500}
-                max={30000}
-                value={form.transactionCount}
-                onChange={(e) =>
-                  setForm({ ...form, transactionCount: e.target.value })
-                }
-                className="w-full glass-input rounded-xl px-3.5 py-2 text-sm"
-                required
-              />
-            </div>
-          </div>
+                <div>
+                  <label className="block text-xs font-medium text-slate-200 mb-1">
+                    Simulated Days
+                  </label>
+                  <input
+                    type="number"
+                    min={7}
+                    max={90}
+                    value={form.simulationDays}
+                    onChange={(e) =>
+                      setForm({ ...form, simulationDays: e.target.value })
+                    }
+                    className="w-full glass-input rounded-xl px-3.5 py-2 text-sm"
+                    required
+                  />
+                </div>
+              </div>
 
-          <div>
-            <label className="block text-xs font-medium text-slate-200 mb-1">
-              Illustrative Structuring Threshold ($)
-            </label>
-            <input
-              type="number"
-              min={1000}
-              max={100000}
-              value={form.structuringThreshold}
-              onChange={(e) =>
-                setForm({ ...form, structuringThreshold: e.target.value })
-              }
-              className="w-full glass-input rounded-xl px-3.5 py-2 text-sm"
-              required
-            />
-          </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-medium text-slate-200 mb-1">
+                    Accounts (100–2000)
+                  </label>
+                  <input
+                    type="number"
+                    min={100}
+                    max={2000}
+                    value={form.accountCount}
+                    onChange={(e) =>
+                      setForm({ ...form, accountCount: e.target.value })
+                    }
+                    className="w-full glass-input rounded-xl px-3.5 py-2 text-sm"
+                    required
+                  />
+                </div>
 
-          <button
-            type="submit"
-            disabled={generating}
-            className="w-full btn-glow inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full font-semibold text-sm disabled:opacity-50 cursor-pointer"
-          >
-            {generating ? (
-              <>
-                <Loader2 className="h-4 w-4 animate-spin" />
-                Generating &amp; Persisting...
-              </>
-            ) : (
-              <>
-                <Database className="h-4 w-4" />
-                Generate &amp; Save to MongoDB
-              </>
-            )}
-          </button>
-        </form>
+                <div>
+                  <label className="block text-xs font-medium text-slate-200 mb-1">
+                    Transactions (500–30000)
+                  </label>
+                  <input
+                    type="number"
+                    min={500}
+                    max={30000}
+                    value={form.transactionCount}
+                    onChange={(e) =>
+                      setForm({ ...form, transactionCount: e.target.value })
+                    }
+                    className="w-full glass-input rounded-xl px-3.5 py-2 text-sm"
+                    required
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-slate-200 mb-1">
+                  Illustrative Structuring Threshold ($)
+                </label>
+                <input
+                  type="number"
+                  min={1000}
+                  max={100000}
+                  value={form.structuringThreshold}
+                  onChange={(e) =>
+                    setForm({ ...form, structuringThreshold: e.target.value })
+                  }
+                  className="w-full glass-input rounded-xl px-3.5 py-2 text-sm"
+                  required
+                />
+              </div>
+
+              <button
+                type="submit"
+                disabled={generating}
+                className="w-full btn-glow inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-full font-semibold text-sm disabled:opacity-50 cursor-pointer"
+              >
+                {generating ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    Generating &amp; Persisting...
+                  </>
+                ) : (
+                  <>
+                    <Database className="h-4 w-4" />
+                    Generate &amp; Save to MongoDB
+                  </>
+                )}
+              </button>
+            </form>
+          )}
+        </div>
 
         <div className="xl:col-span-2 glass-card rounded-2xl p-5">
           <div className="flex items-center justify-between border-b border-white/10 pb-3 mb-4">
@@ -351,6 +754,15 @@ export default function DatasetManagement({
                             : ds.analysisStatus === 'COMPLETED'
                               ? 'Re-run Analysis'
                               : 'Run Analysis'}
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => handleTargetCardForAppend(ds._id)}
+                          className="btn-glass inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium text-cyan-200 cursor-pointer"
+                        >
+                          <Plus className="h-3.5 w-3.5" />
+                          Add Data
                         </button>
 
                         <button

@@ -13,6 +13,7 @@ import Cluster from '../models/Cluster.js';
 import Evaluation from '../models/Evaluation.js';
 import DatasetRun from '../models/DatasetRun.js';
 import { createSeededRng } from '../utils/seededRandom.js';
+import { AppError } from '../middleware/errorHandler.js';
 import { invalidateGraphCache } from './graphBuilder.service.js';
 
 const MS_PER_MINUTE = 60 * 1000;
@@ -1367,4 +1368,593 @@ export async function deleteDatasetById(datasetId) {
   invalidateGraphCache(datasetId);
 
   return existing;
+}
+
+function buildAppendedPattern({
+  patternType,
+  patternId,
+  rng,
+  startMs,
+  simulationDays,
+  structuringThreshold,
+  allocateAccount,
+  allocateTxn,
+}) {
+  const newPatternAccounts = [];
+  const createdPatternTxns = [];
+  let description = '';
+
+  const bankPerm = rng.shuffle([...BANKS]);
+  const pickBank = (idx) => bankPerm[idx % bankPerm.length];
+  const waveDay = Math.max(2, Math.min(simulationDays - 2, rng.int(4, Math.max(5, simulationDays - 3))));
+  const baseTs = startMs + waveDay * MS_PER_DAY + rng.int(9, 13) * MS_PER_HOUR;
+
+  if (patternType === 'FAN_IN_FAN_OUT') {
+    const hub = allocateAccount({
+      bank: pickBank(0),
+      accountType: 'Individual',
+      openDaysAgo: rng.int(5, 22),
+      isSuspicious: true,
+      patternId,
+      patternType,
+      accountRole: 'Mule',
+    });
+    const kingpin = allocateAccount({
+      bank: pickBank(1),
+      accountType: 'Individual',
+      openDaysAgo: rng.int(10, 35),
+      isSuspicious: true,
+      patternId,
+      patternType,
+      accountRole: 'Kingpin',
+    });
+    newPatternAccounts.push(hub, kingpin);
+
+    let totalIn = 0;
+    let lastInTs = baseTs;
+    for (let i = 0; i < 4; i += 1) {
+      const feeder = allocateAccount({
+        bank: pickBank(i + 2),
+        accountType: 'Individual',
+        openDaysAgo: rng.int(8, 30),
+        isSuspicious: true,
+        patternId,
+        patternType,
+        accountRole: 'Mule',
+      });
+      newPatternAccounts.push(feeder);
+      const amt = rng.amount(2800, 6200);
+      const ts = baseTs + i * rng.int(5, 14) * MS_PER_MINUTE;
+      totalIn += amt;
+      lastInTs = ts;
+      createdPatternTxns.push(
+        allocateTxn({ fromAcc: feeder, toAcc: hub, tsMs: ts, amount: amt, channel: 'WIRE', patternId })
+      );
+    }
+    createdPatternTxns.push(
+      allocateTxn({
+        fromAcc: hub,
+        toAcc: kingpin,
+        tsMs: lastInTs + rng.int(20, 55) * MS_PER_MINUTE,
+        amount: totalIn * rng.float(0.9, 0.96),
+        channel: 'WIRE',
+        patternId,
+      })
+    );
+    description = 'Appended cross-bank fan-in collector rapidly forwarding aggregated inflows.';
+  } else if (patternType === 'LAYERING_CHAIN') {
+    for (let i = 0; i < 5; i += 1) {
+      newPatternAccounts.push(
+        allocateAccount({
+          bank: pickBank(i),
+          accountType: 'Individual',
+          openDaysAgo: rng.int(7, 40),
+          isSuspicious: true,
+          patternId,
+          patternType,
+          accountRole: i === 4 ? 'Kingpin' : 'Mule',
+        })
+      );
+    }
+    let ts = baseTs;
+    let amt = rng.amount(14000, 24000);
+    for (let i = 0; i < newPatternAccounts.length - 1; i += 1) {
+      createdPatternTxns.push(
+        allocateTxn({
+          fromAcc: newPatternAccounts[i],
+          toAcc: newPatternAccounts[i + 1],
+          tsMs: ts,
+          amount: amt,
+          channel: 'WIRE',
+          patternId,
+        })
+      );
+      ts += rng.int(15, 45) * MS_PER_MINUTE;
+      amt *= rng.float(0.955, 0.985);
+    }
+    description = 'Appended 5-hop time-ordered cross-bank layering chain.';
+  } else if (patternType === 'CIRCULAR_FLOW') {
+    for (let i = 0; i < 4; i += 1) {
+      newPatternAccounts.push(
+        allocateAccount({
+          bank: pickBank(i),
+          accountType: 'Individual',
+          openDaysAgo: rng.int(10, 45),
+          isSuspicious: true,
+          patternId,
+          patternType,
+          accountRole: i === 0 ? 'Kingpin' : 'Mule',
+        })
+      );
+    }
+    let ts = baseTs;
+    let amt = rng.amount(9000, 15000);
+    for (let i = 0; i < newPatternAccounts.length; i += 1) {
+      createdPatternTxns.push(
+        allocateTxn({
+          fromAcc: newPatternAccounts[i],
+          toAcc: newPatternAccounts[(i + 1) % newPatternAccounts.length],
+          tsMs: ts,
+          amount: amt,
+          channel: 'IMPS',
+          patternId,
+        })
+      );
+      ts += rng.int(18, 45) * MS_PER_MINUTE;
+      amt *= rng.float(0.96, 0.99);
+    }
+    description = 'Appended time-ordered circular transaction ring returning funds to origin.';
+  } else if (patternType === 'STRUCTURING') {
+    const sender = allocateAccount({
+      bank: pickBank(0),
+      accountType: 'Individual',
+      openDaysAgo: rng.int(15, 60),
+      isSuspicious: true,
+      patternId,
+      patternType,
+      accountRole: 'Kingpin',
+    });
+    const recA = allocateAccount({
+      bank: pickBank(1),
+      accountType: 'Individual',
+      openDaysAgo: rng.int(12, 45),
+      isSuspicious: true,
+      patternId,
+      patternType,
+      accountRole: 'Mule',
+    });
+    const recB = allocateAccount({
+      bank: pickBank(2),
+      accountType: 'Individual',
+      openDaysAgo: rng.int(12, 45),
+      isSuspicious: true,
+      patternId,
+      patternType,
+      accountRole: 'Mule',
+    });
+    newPatternAccounts.push(sender, recA, recB);
+
+    for (let i = 0; i < 4; i += 1) {
+      const target = i % 2 === 0 ? recA : recB;
+      const amt = structuringThreshold * rng.float(0.9, 0.985);
+      createdPatternTxns.push(
+        allocateTxn({
+          fromAcc: sender,
+          toAcc: target,
+          tsMs: baseTs + i * rng.int(12, 28) * MS_PER_MINUTE,
+          amount: amt,
+          channel: 'ACH',
+          patternId,
+        })
+      );
+    }
+    description = 'Appended threshold-adjacent structured transfer burst.';
+  } else if (patternType === 'DORMANT_ACTIVE') {
+    const source = allocateAccount({
+      bank: pickBank(0),
+      accountType: 'Individual',
+      openDaysAgo: rng.int(350, 700),
+      isSuspicious: true,
+      patternId,
+      patternType,
+      accountRole: 'Mule',
+    });
+    const dormantHub = allocateAccount({
+      bank: pickBank(1),
+      accountType: 'Individual',
+      openDaysAgo: rng.int(400, 820),
+      isSuspicious: true,
+      patternId,
+      patternType,
+      accountRole: 'Mule',
+    });
+    const exitAcc = allocateAccount({
+      bank: pickBank(2),
+      accountType: 'Individual',
+      openDaysAgo: rng.int(320, 650),
+      isSuspicious: true,
+      patternId,
+      patternType,
+      accountRole: 'Kingpin',
+    });
+    newPatternAccounts.push(source, dormantHub, exitAcc);
+
+    const lateBase = startMs + Math.max(2, simulationDays - 4) * MS_PER_DAY + 10 * MS_PER_HOUR;
+    const amt = rng.amount(16000, 24000);
+    createdPatternTxns.push(
+      allocateTxn({ fromAcc: source, toAcc: dormantHub, tsMs: lateBase, amount: amt, channel: 'WIRE', patternId }),
+      allocateTxn({
+        fromAcc: dormantHub,
+        toAcc: exitAcc,
+        tsMs: lateBase + rng.int(22, 55) * MS_PER_MINUTE,
+        amount: amt * rng.float(0.92, 0.96),
+        channel: 'WIRE',
+        patternId,
+      })
+    );
+    description = 'Appended dormant aged account waking suddenly for high-value forwarding.';
+  } else if (patternType === 'CROSS_BANK_HOPPING') {
+    for (let i = 0; i < 4; i += 1) {
+      newPatternAccounts.push(
+        allocateAccount({
+          bank: pickBank(i),
+          accountType: 'Individual',
+          openDaysAgo: rng.int(8, 35),
+          isSuspicious: true,
+          patternId,
+          patternType,
+          accountRole: i === 3 ? 'Kingpin' : 'Mule',
+        })
+      );
+    }
+    let ts = baseTs;
+    let amt = rng.amount(11500, 18500);
+    for (let i = 0; i < newPatternAccounts.length - 1; i += 1) {
+      createdPatternTxns.push(
+        allocateTxn({
+          fromAcc: newPatternAccounts[i],
+          toAcc: newPatternAccounts[i + 1],
+          tsMs: ts,
+          amount: amt,
+          channel: 'WIRE',
+          patternId,
+        })
+      );
+      ts += rng.int(12, 35) * MS_PER_MINUTE;
+      amt *= rng.float(0.955, 0.985);
+    }
+    description = 'Appended rapid cross-bank multi-institution transfer sequence.';
+  }
+
+  const totalAmount = roundAmount(
+    createdPatternTxns.reduce((sum, t) => sum + t.amount, 0)
+  );
+
+  return {
+    accounts: newPatternAccounts,
+    transactions: createdPatternTxns,
+    summary: {
+      patternId,
+      patternType,
+      accountCount: newPatternAccounts.length,
+      transactionCount: createdPatternTxns.length,
+      totalAmount,
+      description,
+    },
+  };
+}
+
+/**
+ * Appends additional synthetic accounts, transactions, custom records, or suspicious
+ * patterns directly onto an existing DatasetRun in MongoDB while preserving ID uniqueness,
+ * label isolation, positive amounts, and timeline invariants.
+ */
+export async function appendDataToDataset(datasetId, options = {}) {
+  if (!mongoose.Types.ObjectId.isValid(datasetId)) {
+    throw new AppError('Invalid dataset ID format.', 400);
+  }
+
+  const datasetRun = await DatasetRun.findById(datasetId);
+  if (!datasetRun) {
+    throw new AppError('Dataset run not found.', 404);
+  }
+
+  const addAccounts = Number(options.addAccounts ?? 0);
+  const addTransactions = Number(options.addTransactions ?? 0);
+  const addSuspiciousPattern = options.addSuspiciousPattern || 'NONE';
+  const customAccount = options.customAccount || null;
+  const customTransaction = options.customTransaction || null;
+
+  const [existingAccounts, existingTxnIds] = await Promise.all([
+    Account.find(
+      { datasetId },
+      { accountId: 1, bank: 1, accountType: 1, openDate: 1 }
+    ).lean(),
+    Transaction.find({ datasetId }, { transactionId: 1 }).lean(),
+  ]);
+
+  let maxAccNum = 0;
+  const allAccountMap = new Map();
+  for (const acc of existingAccounts) {
+    allAccountMap.set(acc.accountId, acc);
+    const match = /^ACC(\d+)$/.exec(acc.accountId);
+    if (match) {
+      maxAccNum = Math.max(maxAccNum, Number(match[1]));
+    }
+  }
+
+  let maxTxnNum = 0;
+  for (const txn of existingTxnIds) {
+    const match = /^TXN(\d+)$/.exec(txn.transactionId);
+    if (match) {
+      maxTxnNum = Math.max(maxTxnNum, Number(match[1]));
+    }
+  }
+
+  const startMs = new Date(datasetRun.config.simulationStartDate).getTime();
+  const endMs = new Date(datasetRun.config.simulationEndDate).getTime();
+  const simulationDays = datasetRun.config.simulationDays || 30;
+  const structuringThreshold = datasetRun.config.structuringThreshold || 10000;
+
+  const rngSeed = String(
+    options.seed ??
+      `${datasetRun.seed}-append-${existingAccounts.length}-${existingTxnIds.length}-${Date.now()}`
+  );
+  const rng = createSeededRng(rngSeed);
+
+  let accSeq = maxAccNum;
+  let txnSeq = maxTxnNum;
+  const accWidth = Math.max(5, String(maxAccNum + addAccounts + 10).length);
+  const txnWidth = Math.max(6, String(maxTxnNum + addTransactions + 50).length);
+
+  const newAccounts = [];
+  const newLabels = [];
+  const newTransactions = [];
+  const addedPatternSummaries = [];
+  let addedHubsCount = 0;
+  let addedSuspiciousCount = 0;
+
+  function allocateAccount({
+    bank,
+    accountType = 'Individual',
+    openDaysAgo = rng.int(60, 1200),
+    isSuspicious = false,
+    patternId = 'NONE',
+    patternType = 'NONE',
+    accountRole = accountType,
+    hardLegitimateType = 'NONE',
+  }) {
+    accSeq += 1;
+    let accountId = formatAccountId(accSeq, accWidth);
+    while (allAccountMap.has(accountId)) {
+      accSeq += 1;
+      accountId = formatAccountId(accSeq, accWidth);
+    }
+
+    const account = {
+      datasetId,
+      accountId,
+      bank,
+      accountType,
+      openDate: new Date(startMs - openDaysAgo * MS_PER_DAY),
+      createdAt: new Date(),
+    };
+    const label = {
+      datasetId,
+      accountId,
+      isSuspicious,
+      patternId,
+      patternType,
+      accountRole,
+      hardLegitimateType,
+      plantedTransactionIds: [],
+      createdAt: new Date(),
+    };
+
+    newAccounts.push(account);
+    newLabels.push(label);
+    allAccountMap.set(accountId, account);
+    if (isSuspicious) addedSuspiciousCount += 1;
+    if (!isSuspicious && accountType !== 'Individual') addedHubsCount += 1;
+    return account;
+  }
+
+  function allocateTxn({ fromAcc, toAcc, tsMs, amount, channel, patternId = null }) {
+    if (!fromAcc || !toAcc || fromAcc.accountId === toAcc.accountId) return null;
+    txnSeq += 1;
+    const transactionId = formatTransactionId(txnSeq, txnWidth);
+    const chosenChannel =
+      channel ||
+      (fromAcc.bank === toAcc.bank
+        ? rng.pick(['INTERNAL', 'UPI', 'ACH'])
+        : rng.pick(['ACH', 'WIRE', 'IMPS', 'UPI']));
+
+    const txn = {
+      datasetId,
+      transactionId,
+      timestamp: new Date(clampTimestamp(tsMs, startMs, endMs)),
+      fromAccount: fromAcc.accountId,
+      toAccount: toAcc.accountId,
+      amount: roundAmount(amount),
+      channel: chosenChannel,
+      fromBank: fromAcc.bank,
+      toBank: toAcc.bank,
+      createdAt: new Date(),
+      _patternId: patternId,
+    };
+    newTransactions.push(txn);
+    return txn;
+  }
+
+  // 1. Custom single account addition (if provided)
+  if (customAccount) {
+    allocateAccount({
+      bank: customAccount.bank,
+      accountType: customAccount.accountType || 'Individual',
+      openDaysAgo: customAccount.openDaysAgo ?? rng.int(90, 900),
+      accountRole: customAccount.accountType || 'Individual',
+    });
+  }
+
+  // 2. Bulk synthetic accounts
+  for (let i = 0; i < addAccounts; i += 1) {
+    const roll = rng.next();
+    let accountType = 'Individual';
+    if (roll > 0.96) accountType = 'Gateway';
+    else if (roll > 0.93) accountType = 'Utility';
+    else if (roll > 0.89) accountType = 'Payroll';
+    else if (roll > 0.77) accountType = 'Merchant';
+
+    allocateAccount({
+      bank: rng.pick(BANKS),
+      accountType,
+      openDaysAgo: accountType === 'Individual' ? rng.int(30, 1500) : rng.int(365, 1800),
+      accountRole: accountType,
+    });
+  }
+
+  // 3. Optional additional planted suspicious network ring
+  const patternTxnTracker = new Map();
+  if (addSuspiciousPattern && addSuspiciousPattern !== 'NONE') {
+    const nextPatNum = (datasetRun.patternSummary?.length || 0) + 1;
+    const patternId = `PAT_${String(nextPatNum).padStart(2, '0')}`;
+    const appendedPat = buildAppendedPattern({
+      patternType: addSuspiciousPattern,
+      patternId,
+      rng,
+      startMs,
+      simulationDays,
+      structuringThreshold,
+      allocateAccount,
+      allocateTxn,
+    });
+    addedPatternSummaries.push(appendedPat.summary);
+    patternTxnTracker.set(
+      patternId,
+      appendedPat.transactions.filter(Boolean).map((t) => t.transactionId)
+    );
+  }
+
+  // 4. Custom single transaction (if provided)
+  if (customTransaction) {
+    const fromId = customTransaction.fromAccount.trim().toUpperCase();
+    const toId = customTransaction.toAccount.trim().toUpperCase();
+    const fromAcc = allAccountMap.get(fromId);
+    const toAcc = allAccountMap.get(toId);
+    if (!fromAcc) {
+      throw new AppError(`Sender account "${fromId}" does not exist in this dataset.`, 400);
+    }
+    if (!toAcc) {
+      throw new AppError(`Receiver account "${toId}" does not exist in this dataset.`, 400);
+    }
+    if (fromId === toId) {
+      throw new AppError('Sender and receiver accounts must be different.', 400);
+    }
+    const dayOffset = Math.min(
+      simulationDays - 1,
+      Math.max(1, Number(customTransaction.dayOffset ?? Math.floor(simulationDays / 2)))
+    );
+    allocateTxn({
+      fromAcc,
+      toAcc,
+      tsMs: startMs + dayOffset * MS_PER_DAY + rng.int(9, 17) * MS_PER_HOUR,
+      amount: customTransaction.amount,
+      channel: customTransaction.channel,
+    });
+  }
+
+  // 5. Bulk synthetic transactions connecting existing & newly added accounts
+  const allAccountsList = Array.from(allAccountMap.values());
+  if (addTransactions > 0) {
+    if (allAccountsList.length < 2) {
+      throw new AppError('Need at least 2 accounts in the dataset to add transactions.', 400);
+    }
+    const newlyCreatedRegular = newAccounts.filter((a) =>
+      newLabels.find((l) => l.accountId === a.accountId && !l.isSuspicious)
+    );
+
+    for (let i = 0; i < addTransactions; i += 1) {
+      const useNewSide = newlyCreatedRegular.length > 0 && rng.next() < 0.6;
+      const fromAcc = useNewSide && rng.next() < 0.5
+        ? rng.pick(newlyCreatedRegular)
+        : rng.pick(allAccountsList);
+      let toAcc = useNewSide && rng.next() >= 0.5
+        ? rng.pick(newlyCreatedRegular)
+        : rng.pick(allAccountsList);
+
+      if (toAcc.accountId === fromAcc.accountId) {
+        toAcc = allAccountsList.find((a) => a.accountId !== fromAcc.accountId);
+      }
+
+      const day = rng.int(0, simulationDays - 1);
+      const tsMs = startMs + day * MS_PER_DAY + rng.int(7, 22) * MS_PER_HOUR + rng.int(0, 59) * MS_PER_MINUTE;
+      const amount =
+        toAcc.accountType === 'Merchant'
+          ? rng.amount(18, 420)
+          : fromAcc.accountType === 'Payroll'
+            ? rng.amount(1400, 4800)
+            : rng.amount(35, 2200);
+
+      allocateTxn({ fromAcc, toAcc, tsMs, amount });
+    }
+  }
+
+  if (newAccounts.length === 0 && newTransactions.length === 0) {
+    throw new AppError(
+      'Specify at least one new account, transaction, custom transfer, or suspicious pattern to append.',
+      400
+    );
+  }
+
+  // Attach planted transaction IDs to new suspicious labels
+  for (const lbl of newLabels) {
+    if (lbl.isSuspicious && patternTxnTracker.has(lbl.patternId)) {
+      lbl.plantedTransactionIds = patternTxnTracker.get(lbl.patternId);
+    }
+  }
+
+  const cleanTxnDocs = newTransactions.map(({ _patternId, ...doc }) => doc);
+
+  if (newAccounts.length > 0) {
+    await insertInChunks(Account, newAccounts);
+    await insertInChunks(Label, newLabels);
+  }
+  if (cleanTxnDocs.length > 0) {
+    await insertInChunks(Transaction, cleanTxnDocs);
+  }
+
+  // Update DatasetRun metadata & invalidate graph cache
+  datasetRun.counts.accounts += newAccounts.length;
+  datasetRun.counts.transactions += cleanTxnDocs.length;
+  datasetRun.counts.suspiciousAccounts += addedSuspiciousCount;
+  datasetRun.counts.suspiciousNetworks += addedPatternSummaries.length;
+  datasetRun.counts.legitimateHubs += addedHubsCount;
+  datasetRun.config.accountCount = datasetRun.counts.accounts;
+  datasetRun.config.transactionCount = datasetRun.counts.transactions;
+
+  for (const acc of newAccounts) {
+    const prevBank = datasetRun.bankBreakdown.get(acc.bank) || 0;
+    datasetRun.bankBreakdown.set(acc.bank, prevBank + 1);
+    const prevType = datasetRun.accountTypeBreakdown.get(acc.accountType) || 0;
+    datasetRun.accountTypeBreakdown.set(acc.accountType, prevType + 1);
+  }
+  if (addedPatternSummaries.length > 0) {
+    datasetRun.patternSummary.push(...addedPatternSummaries);
+  }
+
+  datasetRun.analysisStatus = 'NOT_RUN';
+  await datasetRun.save();
+
+  invalidateGraphCache(datasetId);
+
+  return {
+    datasetRun: datasetRun.toObject(),
+    addedSummary: {
+      accountsAdded: newAccounts.length,
+      transactionsAdded: cleanTxnDocs.length,
+      suspiciousNetworksAdded: addedPatternSummaries.length,
+      createdAccountIds: newAccounts.slice(0, 10).map((a) => a.accountId),
+      createdTransactionIds: cleanTxnDocs.slice(0, 10).map((t) => t.transactionId),
+    },
+  };
 }
