@@ -47,6 +47,15 @@ const DEFAULT_WEIGHTS = {
   structuring: 5,
 };
 
+const TOOLTIP_STYLE = {
+  backgroundColor: 'rgba(8, 15, 38, 0.92)',
+  borderColor: 'rgba(255, 255, 255, 0.16)',
+  borderRadius: '12px',
+  fontSize: '12px',
+  color: '#f8fafc',
+  backdropFilter: 'blur(12px)',
+};
+
 export default function Evaluation({
   selectedDatasetId,
   analysisVersion,
@@ -75,8 +84,8 @@ export default function Evaluation({
 
   if (loading) {
     return (
-      <div className="rounded-xl border border-slate-800 bg-[#0b1324] p-12 text-center text-sm text-slate-300 flex items-center justify-center gap-2">
-        <Loader2 className="h-4 w-4 animate-spin text-cyan-400" />
+      <div className="glass-card rounded-2xl p-12 text-center text-sm text-slate-200 flex items-center justify-center gap-2">
+        <Loader2 className="h-4 w-4 animate-spin text-cyan-300" />
         Loading evaluation experiments A–F...
       </div>
     );
@@ -84,12 +93,12 @@ export default function Evaluation({
 
   if (errorMsg || !evaluation) {
     return (
-      <div className="rounded-xl border border-dashed border-slate-700 bg-[#0b1324] p-10 text-center space-y-3">
-        <BarChart3 className="h-10 w-10 text-cyan-400 mx-auto" />
+      <div className="glass-card rounded-3xl p-10 text-center space-y-3">
+        <BarChart3 className="h-10 w-10 text-cyan-300 mx-auto" />
         <h3 className="text-base font-semibold text-white">
           Evaluation Results Not Available
         </h3>
-        <p className="text-sm text-slate-400 max-w-lg mx-auto">
+        <p className="text-sm text-slate-300 max-w-lg mx-auto">
           {errorMsg ||
             'Run the Full Analysis Pipeline to generate metrics against isolated synthetic ground-truth labels.'}
         </p>
@@ -133,23 +142,23 @@ export default function Evaluation({
 
   return (
     <div className="space-y-6">
-      <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-start gap-2.5 text-xs text-amber-200">
-          <AlertTriangle className="h-4 w-4 text-amber-400 shrink-0 mt-0.5" />
+      <div className="glass-card rounded-2xl p-4 border-amber-400/30 flex flex-wrap items-center justify-between gap-4">
+        <div className="flex items-start gap-2.5 text-xs text-amber-100">
+          <AlertTriangle className="h-4 w-4 text-amber-300 shrink-0 mt-0.5" />
           <span>{disclaimer}</span>
         </div>
         <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={() => setShowTuning((v) => !v)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-medium text-slate-200 cursor-pointer"
+            className="btn-glass inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-medium cursor-pointer"
           >
-            <Sliders className="h-3.5 w-3.5 text-cyan-400" />
+            <Sliders className="h-3.5 w-3.5 text-cyan-300" />
             {showTuning ? 'Hide Weight Tuning' : 'Tune Weights'}
           </button>
           <a
             href={getExportCsvUrl('evaluation', selectedDatasetId)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-medium text-cyan-300"
+            className="btn-glass inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-medium text-cyan-200"
           >
             <Download className="h-3.5 w-3.5" />
             Export Evaluation CSV
@@ -158,13 +167,13 @@ export default function Evaluation({
       </div>
 
       {showTuning && (
-        <div className="rounded-xl border border-cyan-500/30 bg-[#0b1324] p-5 space-y-4">
+        <div className="glass-card rounded-2xl p-5 border-cyan-300/35 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h4 className="text-sm font-semibold text-white">
                 Configurable Risk Scoring Weights &amp; Review Cutoff
               </h4>
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-slate-300/80">
                 Adjust signal weights and re-run scoring &amp; evaluation live on the selected synthetic dataset.
               </p>
             </div>
@@ -175,7 +184,7 @@ export default function Evaluation({
                   setWeights(DEFAULT_WEIGHTS);
                   setReviewThreshold(40);
                 }}
-                className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 cursor-pointer"
+                className="btn-glass px-3.5 py-1.5 rounded-full text-xs cursor-pointer"
               >
                 Reset Defaults
               </button>
@@ -188,7 +197,7 @@ export default function Evaluation({
                     reviewThreshold: Number(reviewThreshold),
                   })
                 }
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-semibold text-xs disabled:opacity-50 cursor-pointer"
+                className="btn-glow inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full font-semibold text-xs disabled:opacity-50 cursor-pointer"
               >
                 {runningAnalysis ? (
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -202,12 +211,9 @@ export default function Evaluation({
 
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
             {Object.entries(weights).map(([key, val]) => (
-              <div
-                key={key}
-                className="p-3 rounded-lg bg-[#070d1a] border border-slate-800"
-              >
+              <div key={key} className="p-3 rounded-xl glass-subcard">
                 <div className="flex justify-between mb-1">
-                  <span className="text-slate-300 font-mono">{key}</span>
+                  <span className="text-slate-200 font-mono">{key}</span>
                   <span className="text-cyan-300 font-mono font-semibold">
                     {val} pts
                   </span>
@@ -227,9 +233,9 @@ export default function Evaluation({
                 />
               </div>
             ))}
-            <div className="p-3 rounded-lg bg-[#070d1a] border border-slate-800">
+            <div className="p-3 rounded-xl glass-subcard">
               <div className="flex justify-between mb-1">
-                <span className="text-slate-300 font-mono">reviewCutoff</span>
+                <span className="text-slate-200 font-mono">reviewCutoff</span>
                 <span className="text-amber-300 font-mono font-semibold">
                   &ge; {reviewThreshold}
                 </span>
@@ -302,56 +308,51 @@ export default function Evaluation({
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <BaselineComparisonChart data={comparisonData} />
 
-        <div className="rounded-xl border border-slate-800 bg-[#0b1324] p-5">
+        <div className="glass-card rounded-2xl p-5">
           <h4 className="text-sm font-semibold text-white">
             Experiment D: Risk Threshold Sweep (20–90)
           </h4>
-          <p className="text-xs text-slate-400 mt-0.5">
+          <p className="text-xs text-slate-300/75 mt-0.5">
             Precision, Recall, F1, and False-Positive Rate across scoring cutoffs
           </p>
           <div className="h-64 mt-4">
             <ResponsiveContainer width="100%" height="100%">
               <LineChart data={thresholdSweep}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
-                <XAxis dataKey="threshold" stroke="#94a3b8" fontSize={12} />
-                <YAxis domain={[0, 1]} stroke="#94a3b8" fontSize={12} />
-                <Tooltip
-                  contentStyle={{
-                    backgroundColor: '#070d1a',
-                    borderColor: '#334155',
-                    borderRadius: '8px',
-                    fontSize: '12px',
-                    color: '#f8fafc',
-                  }}
+                <CartesianGrid
+                  strokeDasharray="3 3"
+                  stroke="rgba(255,255,255,0.08)"
                 />
+                <XAxis dataKey="threshold" stroke="#cbd5e1" fontSize={12} />
+                <YAxis domain={[0, 1]} stroke="#cbd5e1" fontSize={12} />
+                <Tooltip contentStyle={TOOLTIP_STYLE} />
                 <Legend wrapperStyle={{ fontSize: '12px' }} />
                 <Line
                   type="monotone"
                   dataKey="precision"
                   name="Precision"
-                  stroke="#22d3ee"
-                  strokeWidth={2}
+                  stroke="#38bdf8"
+                  strokeWidth={2.5}
                 />
                 <Line
                   type="monotone"
                   dataKey="recall"
                   name="Recall"
-                  stroke="#3b82f6"
-                  strokeWidth={2}
+                  stroke="#818cf8"
+                  strokeWidth={2.5}
                 />
                 <Line
                   type="monotone"
                   dataKey="f1Score"
                   name="F1-Score"
-                  stroke="#10b981"
-                  strokeWidth={2}
+                  stroke="#34d399"
+                  strokeWidth={2.5}
                 />
                 <Line
                   type="monotone"
                   dataKey="falsePositiveRate"
                   name="FPR"
-                  stroke="#ef4444"
-                  strokeWidth={2}
+                  stroke="#f87171"
+                  strokeWidth={2.5}
                 />
               </LineChart>
             </ResponsiveContainer>
@@ -360,61 +361,56 @@ export default function Evaluation({
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="rounded-xl border border-slate-800 bg-[#0b1324] p-5">
+        <div className="glass-card rounded-2xl p-5">
           <h4 className="text-sm font-semibold text-white">
             Experiment E: Pattern-Wise Account &amp; Network Recall
           </h4>
-          <p className="text-xs text-slate-400 mt-0.5">
+          <p className="text-xs text-slate-300/75 mt-0.5">
             Detection recall across all 6 planted suspicious pattern categories
           </p>
           <div className="h-64 mt-4">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={patternWiseEvaluation}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
+                <CartesianGrid
+                  strokeDasharray="3 3"
+                  stroke="rgba(255,255,255,0.08)"
+                />
                 <XAxis
                   dataKey="patternType"
-                  stroke="#94a3b8"
+                  stroke="#cbd5e1"
                   fontSize={10}
                   tickFormatter={(v) => v.replace(/_/g, ' ').slice(0, 12)}
                 />
-                <YAxis domain={[0, 1]} stroke="#94a3b8" fontSize={12} />
-                <Tooltip
-                  contentStyle={{
-                    backgroundColor: '#070d1a',
-                    borderColor: '#334155',
-                    borderRadius: '8px',
-                    fontSize: '12px',
-                    color: '#f8fafc',
-                  }}
-                />
+                <YAxis domain={[0, 1]} stroke="#cbd5e1" fontSize={12} />
+                <Tooltip contentStyle={TOOLTIP_STYLE} />
                 <Legend wrapperStyle={{ fontSize: '12px' }} />
                 <Bar
                   dataKey="recall"
                   name="Account Recall"
-                  fill="#22d3ee"
-                  radius={[4, 4, 0, 0]}
+                  fill="#38bdf8"
+                  radius={[6, 6, 0, 0]}
                 />
                 <Bar
                   dataKey="networkRecall"
                   name="Ring Recall"
-                  fill="#10b981"
-                  radius={[4, 4, 0, 0]}
+                  fill="#34d399"
+                  radius={[6, 6, 0, 0]}
                 />
               </BarChart>
             </ResponsiveContainer>
           </div>
         </div>
 
-        <div className="rounded-xl border border-slate-800 bg-[#0b1324] p-5">
+        <div className="glass-card rounded-2xl p-5">
           <h4 className="text-sm font-semibold text-white">
             Experiment F: False Positives by Account Type
           </h4>
-          <p className="text-xs text-slate-400 mt-0.5">
+          <p className="text-xs text-slate-300/75 mt-0.5">
             Comparing false-positive counts across legitimate account roles
           </p>
           <div className="overflow-x-auto mt-4">
             <table className="w-full text-left text-xs">
-              <thead className="text-slate-400 border-b border-slate-800">
+              <thead className="text-slate-300 border-b border-white/10">
                 <tr>
                   <th className="py-2 pr-3">Account Type</th>
                   <th className="py-2 pr-3">Legit Count</th>
@@ -423,9 +419,9 @@ export default function Evaluation({
                   <th className="py-2">Proposed FP (FPR)</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-800/60">
+              <tbody className="divide-y divide-white/10">
                 {(legitimateHubAnalysis?.byAccountType || []).map((row) => (
-                  <tr key={row.accountType} className="text-slate-200">
+                  <tr key={row.accountType} className="text-slate-100">
                     <td className="py-2.5 pr-3 font-semibold">
                       {row.accountType}
                     </td>
@@ -449,16 +445,16 @@ export default function Evaluation({
         </div>
       </div>
 
-      <div className="rounded-xl border border-slate-800 bg-[#0b1324] p-5">
+      <div className="glass-card rounded-2xl p-5">
         <h4 className="text-sm font-semibold text-white">
           Hard Legitimate Benchmark Accounts (False-Positive Stress Test)
         </h4>
-        <p className="text-xs text-slate-400 mt-0.5">
+        <p className="text-xs text-slate-300/75 mt-0.5">
           Performance on the 5 planted legitimate edge-case behaviors designed to resemble suspicious hubs
         </p>
         <div className="overflow-x-auto mt-4">
           <table className="w-full text-left text-xs">
-            <thead className="text-slate-400 border-b border-slate-800">
+            <thead className="text-slate-300 border-b border-white/10">
               <tr>
                 <th className="py-2 pr-3">Benchmark Type</th>
                 <th className="py-2 pr-3">Accounts</th>
@@ -468,10 +464,10 @@ export default function Evaluation({
                 <th className="py-2">Proposed Avg / Max Score</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-800/60">
+            <tbody className="divide-y divide-white/10">
               {(legitimateHubAnalysis?.hardLegitimateBenchmarks || []).map(
                 (b) => (
-                  <tr key={b.hardLegitimateType} className="text-slate-200">
+                  <tr key={b.hardLegitimateType} className="text-slate-100">
                     <td className="py-2.5 pr-3 font-mono text-cyan-300">
                       {b.hardLegitimateType}
                     </td>

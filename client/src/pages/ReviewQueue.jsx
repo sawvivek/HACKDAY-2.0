@@ -93,20 +93,20 @@ export default function ReviewQueue({ selectedDatasetId, analysisVersion }) {
 
   return (
     <div className="space-y-5">
-      <div className="rounded-xl border border-slate-800 bg-[#0b1324] p-5 flex flex-wrap items-center justify-between gap-4">
+      <div className="glass-card rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4">
         <div>
           <h3 className="text-base font-semibold text-white flex items-center gap-2">
-            <ListChecks className="h-5 w-5 text-cyan-400" />
+            <ListChecks className="h-5 w-5 text-cyan-300" />
             Analyst Review Queue
           </h3>
-          <p className="text-xs text-slate-400 mt-0.5">
+          <p className="text-xs text-slate-300/80 mt-0.5">
             Accounts prioritized for human review based on graph pattern evidence and explainable risk scores (a flag is not proof of wrongdoing).
           </p>
         </div>
         {selectedDatasetId && (
           <a
             href={getExportCsvUrl('predictions', selectedDatasetId)}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-slate-700 text-xs font-semibold transition"
+            className="btn-glass inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-cyan-200 text-xs font-semibold"
           >
             <Download className="h-3.5 w-3.5" />
             Export Predictions CSV
@@ -114,13 +114,13 @@ export default function ReviewQueue({ selectedDatasetId, analysisVersion }) {
         )}
       </div>
 
-      <div className="rounded-xl border border-slate-800 bg-[#0b1324] p-4 flex flex-wrap items-end gap-3">
+      <div className="glass-card rounded-2xl p-4 flex flex-wrap items-end gap-3">
         <div>
-          <label className="block text-[11px] text-slate-400 mb-1">
+          <label className="block text-[11px] text-slate-300 mb-1">
             Search Account
           </label>
           <div className="relative">
-            <Search className="h-3.5 w-3.5 text-slate-400 absolute left-2.5 top-2.5" />
+            <Search className="h-3.5 w-3.5 text-slate-400 absolute left-3 top-2.5" />
             <input
               type="text"
               placeholder="ACC..."
@@ -128,13 +128,13 @@ export default function ReviewQueue({ selectedDatasetId, analysisVersion }) {
               onChange={(e) =>
                 setFilters({ ...filters, search: e.target.value, page: 1 })
               }
-              className="w-40 rounded-lg bg-[#070d1a] border border-slate-700 pl-8 pr-3 py-1.5 text-xs text-white font-mono focus:outline-none focus:border-cyan-400"
+              className="w-40 glass-input rounded-full pl-8 pr-3 py-1.5 text-xs font-mono"
             />
           </div>
         </div>
 
         <div>
-          <label className="block text-[11px] text-slate-400 mb-1">
+          <label className="block text-[11px] text-slate-300 mb-1">
             Risk Band
           </label>
           <select
@@ -142,27 +142,37 @@ export default function ReviewQueue({ selectedDatasetId, analysisVersion }) {
             onChange={(e) =>
               setFilters({ ...filters, riskBand: e.target.value, page: 1 })
             }
-            className="rounded-lg bg-[#070d1a] border border-slate-700 px-2.5 py-1.5 text-xs text-white"
+            className="glass-input rounded-full px-3 py-1.5 text-xs"
           >
-            <option value="">All Bands</option>
-            <option value="High">High (70–100)</option>
-            <option value="Medium">Medium (40–69)</option>
-            <option value="Low">Low (0–39)</option>
+            <option value="" className="bg-[#09122e]">
+              All Bands
+            </option>
+            <option value="High" className="bg-[#09122e]">
+              High (70–100)
+            </option>
+            <option value="Medium" className="bg-[#09122e]">
+              Medium (40–69)
+            </option>
+            <option value="Low" className="bg-[#09122e]">
+              Low (0–39)
+            </option>
           </select>
         </div>
 
         <div>
-          <label className="block text-[11px] text-slate-400 mb-1">Bank</label>
+          <label className="block text-[11px] text-slate-300 mb-1">Bank</label>
           <select
             value={filters.bank}
             onChange={(e) =>
               setFilters({ ...filters, bank: e.target.value, page: 1 })
             }
-            className="rounded-lg bg-[#070d1a] border border-slate-700 px-2.5 py-1.5 text-xs text-white"
+            className="glass-input rounded-full px-3 py-1.5 text-xs"
           >
-            <option value="">All Banks</option>
+            <option value="" className="bg-[#09122e]">
+              All Banks
+            </option>
             {BANKS.map((b) => (
-              <option key={b} value={b}>
+              <option key={b} value={b} className="bg-[#09122e]">
                 {b}
               </option>
             ))}
@@ -170,7 +180,7 @@ export default function ReviewQueue({ selectedDatasetId, analysisVersion }) {
         </div>
 
         <div>
-          <label className="block text-[11px] text-slate-400 mb-1">
+          <label className="block text-[11px] text-slate-300 mb-1">
             Detected Pattern
           </label>
           <select
@@ -178,18 +188,20 @@ export default function ReviewQueue({ selectedDatasetId, analysisVersion }) {
             onChange={(e) =>
               setFilters({ ...filters, pattern: e.target.value, page: 1 })
             }
-            className="rounded-lg bg-[#070d1a] border border-slate-700 px-2.5 py-1.5 text-xs text-white"
+            className="glass-input rounded-full px-3 py-1.5 text-xs"
           >
-            <option value="">All Patterns</option>
+            <option value="" className="bg-[#09122e]">
+              All Patterns
+            </option>
             {PATTERNS.map((p) => (
-              <option key={p} value={p}>
+              <option key={p} value={p} className="bg-[#09122e]">
                 {p}
               </option>
             ))}
           </select>
         </div>
 
-        <label className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#070d1a] border border-slate-700 text-xs text-slate-200 cursor-pointer">
+        <label className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full glass-subcard text-xs text-slate-100 cursor-pointer">
           <input
             type="checkbox"
             checked={filters.flaggedOnly}
@@ -207,25 +219,25 @@ export default function ReviewQueue({ selectedDatasetId, analysisVersion }) {
       </div>
 
       {errorMsg && (
-        <div className="p-4 rounded-xl border border-red-500/40 bg-red-500/10 text-red-200 text-xs">
+        <div className="p-4 rounded-2xl glass-card border-red-400/40 bg-red-500/10 text-red-200 text-xs">
           {errorMsg}
         </div>
       )}
 
-      <div className="rounded-xl border border-slate-800 bg-[#0b1324] overflow-hidden">
+      <div className="glass-card rounded-2xl overflow-hidden">
         {loading ? (
-          <div className="p-10 text-center text-sm text-slate-300 flex items-center justify-center gap-2">
-            <Loader2 className="h-4 w-4 animate-spin text-cyan-400" />
+          <div className="p-10 text-center text-sm text-slate-200 flex items-center justify-center gap-2">
+            <Loader2 className="h-4 w-4 animate-spin text-cyan-300" />
             Loading review queue...
           </div>
         ) : rows.length === 0 ? (
-          <div className="p-10 text-center text-sm text-slate-400">
+          <div className="p-10 text-center text-sm text-slate-300/80">
             No accounts match these filters. Run Full Analysis if predictions have not been generated yet.
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-[#070d1a] text-slate-400 border-b border-slate-800">
+              <thead className="bg-white/[0.04] text-slate-300 border-b border-white/10">
                 <tr>
                   <th className="px-4 py-3">
                     <button
@@ -262,14 +274,14 @@ export default function ReviewQueue({ selectedDatasetId, analysisVersion }) {
                   <th className="px-4 py-3 text-right">Details</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-800/60">
+              <tbody className="divide-y divide-white/10">
                 {rows.map((r) => (
-                  <tr key={r.accountId} className="hover:bg-slate-900/40">
+                  <tr key={r.accountId} className="hover:bg-white/[0.04]">
                     <td className="px-4 py-3 font-mono font-semibold text-cyan-300">
                       {r.accountId}
                     </td>
-                    <td className="px-4 py-3 text-slate-200">{r.bank}</td>
-                    <td className="px-4 py-3 text-slate-300">{r.accountType}</td>
+                    <td className="px-4 py-3 text-slate-100">{r.bank}</td>
+                    <td className="px-4 py-3 text-slate-200">{r.accountType}</td>
                     <td className="px-4 py-3">
                       <RiskBadge band={r.riskBand} score={r.riskScore} />
                     </td>
@@ -278,7 +290,7 @@ export default function ReviewQueue({ selectedDatasetId, analysisVersion }) {
                         {(r.detectedPatterns || []).map((p) => (
                           <span
                             key={p}
-                            className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-800 text-slate-200"
+                            className="text-[10px] font-mono px-2 py-0.5 rounded-full glass-subcard text-slate-200"
                           >
                             {p}
                           </span>
@@ -288,15 +300,15 @@ export default function ReviewQueue({ selectedDatasetId, analysisVersion }) {
                     <td className="px-4 py-3 font-mono text-amber-300">
                       {(r.reasonCodes || []).map((c) => c.code).join(', ') || '—'}
                     </td>
-                    <td className="px-4 py-3 font-mono text-slate-200">
+                    <td className="px-4 py-3 font-mono text-slate-100">
                       {(r.supportingTransactionIds || []).length}
                     </td>
                     <td className="px-4 py-3">
                       <span
-                        className={`text-[11px] font-medium px-2 py-0.5 rounded ${
+                        className={`text-[11px] font-medium px-2.5 py-0.5 rounded-full ${
                           r.flaggedForReview
-                            ? 'bg-amber-500/15 text-amber-300'
-                            : 'bg-emerald-500/10 text-emerald-300'
+                            ? 'bg-amber-400/15 text-amber-200 border border-amber-400/30'
+                            : 'bg-emerald-400/15 text-emerald-200 border border-emerald-400/30'
                         }`}
                       >
                         {r.flaggedForReview ? 'Flagged for review' : 'Cleared'}
@@ -318,7 +330,7 @@ export default function ReviewQueue({ selectedDatasetId, analysisVersion }) {
           </div>
         )}
 
-        <div className="px-4 py-3 border-t border-slate-800 flex items-center justify-between text-xs text-slate-400">
+        <div className="px-4 py-3 border-t border-white/10 flex items-center justify-between text-xs text-slate-300/80">
           <span>
             Page {filters.page} of {totalPages} ({total} matching accounts)
           </span>
@@ -327,7 +339,7 @@ export default function ReviewQueue({ selectedDatasetId, analysisVersion }) {
               type="button"
               disabled={filters.page <= 1}
               onClick={() => setFilters({ ...filters, page: filters.page - 1 })}
-              className="px-3 py-1 rounded bg-slate-800 text-slate-200 disabled:opacity-40 cursor-pointer"
+              className="btn-glass px-3.5 py-1 rounded-full disabled:opacity-40 cursor-pointer"
             >
               Prev
             </button>
@@ -335,7 +347,7 @@ export default function ReviewQueue({ selectedDatasetId, analysisVersion }) {
               type="button"
               disabled={filters.page >= totalPages}
               onClick={() => setFilters({ ...filters, page: filters.page + 1 })}
-              className="px-3 py-1 rounded bg-slate-800 text-slate-200 disabled:opacity-40 cursor-pointer"
+              className="btn-glass px-3.5 py-1 rounded-full disabled:opacity-40 cursor-pointer"
             >
               Next
             </button>

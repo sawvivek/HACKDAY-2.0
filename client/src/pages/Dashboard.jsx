@@ -5,14 +5,19 @@ import {
   ArrowRight,
   Building2,
   CheckCircle2,
+  Database,
   GitBranch,
   Layers,
   Loader2,
+  Network,
   Play,
   ShieldAlert,
+  ShieldCheck,
+  Sparkles,
   Target,
   TrendingUp,
   Users,
+  Zap,
 } from 'lucide-react';
 import StatCard from '../components/dashboard/StatCard';
 import {
@@ -68,23 +73,23 @@ export default function Dashboard({
     return (
       <div className="space-y-6">
         {healthError && (
-          <div className="p-4 rounded-xl border border-red-500/40 bg-red-500/10 text-red-200 text-sm flex items-start gap-3">
-            <AlertCircle className="h-5 w-5 text-red-400 shrink-0 mt-0.5" />
+          <div className="p-4 rounded-2xl glass-card border-red-400/40 bg-red-500/10 text-red-200 text-sm flex items-start gap-3">
+            <AlertCircle className="h-5 w-5 text-red-300 shrink-0 mt-0.5" />
             <span>{healthError}</span>
           </div>
         )}
 
-        <div className="rounded-xl border border-dashed border-slate-700 bg-[#0b1324] p-10 text-center">
-          <Users className="h-10 w-10 text-cyan-400 mx-auto" />
-          <h3 className="mt-3 text-lg font-semibold text-white">
+        <div className="glass-card rounded-3xl p-10 text-center">
+          <Users className="h-10 w-10 text-cyan-300 mx-auto" />
+          <h3 className="mt-3 text-xl font-bold text-white">
             No Synthetic Datasets Found
           </h3>
-          <p className="mt-1 text-sm text-slate-400 max-w-lg mx-auto">
+          <p className="mt-1.5 text-sm text-slate-300 max-w-lg mx-auto">
             Create your first synthetic cross-bank dataset in Dataset Management to inspect networks, risk scores, and evaluation metrics.
           </p>
           <Link
             to="/datasets"
-            className="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-semibold text-sm transition"
+            className="mt-5 inline-flex items-center gap-2 px-5 py-2.5 rounded-full btn-glow font-semibold text-sm"
           >
             Go to Dataset Management
             <ArrowRight className="h-4 w-4" />
@@ -97,22 +102,43 @@ export default function Dashboard({
   const kpis = summary?.kpis;
   const isCompleted = summary?.dataset?.analysisStatus === 'COMPLETED';
 
+  const heroCards = [
+    {
+      to: '/network',
+      icon: Zap,
+      title: 'Interactive Graph Explorer',
+      desc: 'Trace cross-bank flows & clusters',
+    },
+    {
+      to: '/accounts',
+      icon: Sparkles,
+      title: 'Explainable Risk Scoring',
+      desc: 'Reason codes & FIFO dwell proof',
+    },
+    {
+      to: '/evaluation',
+      icon: ShieldCheck,
+      title: 'False-Positive Defense',
+      desc: 'Baseline vs ablation benchmark',
+    },
+  ];
+
   return (
     <div className="space-y-6">
       {(healthError || errorMsg) && (
-        <div className="p-4 rounded-xl border border-red-500/40 bg-red-500/10 text-red-200 text-sm flex items-start gap-3">
-          <AlertCircle className="h-5 w-5 text-red-400 shrink-0 mt-0.5" />
+        <div className="p-4 rounded-2xl glass-card border-red-400/40 bg-red-500/10 text-red-200 text-sm flex items-start gap-3">
+          <AlertCircle className="h-5 w-5 text-red-300 shrink-0 mt-0.5" />
           <span>{healthError || errorMsg}</span>
         </div>
       )}
 
       {!loading && summary && !isCompleted && (
-        <div className="rounded-xl border border-cyan-500/30 bg-cyan-500/10 p-5 flex flex-wrap items-center justify-between gap-4">
+        <div className="glass-card rounded-2xl p-5 border-cyan-400/35 flex flex-wrap items-center justify-between gap-4">
           <div>
             <h3 className="text-sm font-semibold text-cyan-200">
               Analysis Pipeline Not Yet Completed for &ldquo;{summary.dataset.name}&rdquo;
             </h3>
-            <p className="text-xs text-cyan-100/80 mt-1">
+            <p className="text-xs text-slate-300 mt-1">
               Run the full backend pipeline (Graph Builder → Feature Engine → Pattern Detectors → Risk Scoring → Clustering → Evaluation) to populate all risk metrics.
             </p>
           </div>
@@ -120,7 +146,7 @@ export default function Dashboard({
             type="button"
             onClick={() => onRunAnalysis?.(selectedDatasetId)}
             disabled={runningAnalysis}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-semibold text-xs cursor-pointer"
+            className="btn-glow inline-flex items-center gap-2 px-5 py-2 rounded-full font-semibold text-xs cursor-pointer"
           >
             {runningAnalysis ? (
               <Loader2 className="h-4 w-4 animate-spin" />
@@ -133,12 +159,98 @@ export default function Dashboard({
       )}
 
       {loading && !summary ? (
-        <div className="rounded-xl border border-slate-800 bg-[#0b1324] p-10 text-center text-sm text-slate-300 flex items-center justify-center gap-2">
-          <Loader2 className="h-4 w-4 animate-spin text-cyan-400" />
+        <div className="glass-card rounded-2xl p-10 text-center text-sm text-slate-200 flex items-center justify-center gap-2">
+          <Loader2 className="h-4 w-4 animate-spin text-cyan-300" />
           Loading dashboard summary...
         </div>
       ) : summary ? (
         <>
+          {/* Reference-inspired Frosted Glass Hero Showcase */}
+          <section className="glass-card rounded-3xl p-6 sm:p-8 relative overflow-hidden">
+            <div className="pointer-events-none absolute -right-12 -top-12 h-72 w-72 rounded-full bg-cyan-400/15 blur-3xl" />
+            <div className="pointer-events-none absolute left-1/3 -bottom-16 h-64 w-64 rounded-full bg-violet-500/20 blur-3xl" />
+
+            <div className="relative grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+              <div className="lg:col-span-7 space-y-5">
+                <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full glass-subcard text-xs font-medium text-cyan-200">
+                  <Sparkles className="h-3.5 w-3.5 text-cyan-300" />
+                  <span>Next-Gen Cross-Bank Graph Intelligence</span>
+                </div>
+
+                <h1 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-white leading-[1.12]">
+                  Smarter{' '}
+                  <span className="text-glow-gradient">Graph Risk</span>
+                  <br />
+                  for Cleaner Compliance
+                </h1>
+
+                <p className="text-sm text-slate-300 max-w-xl leading-relaxed">
+                  Detect suspicious cross-bank mule networks, layering chains, and circular flows while suppressing false positives on high-volume merchants, payrolls, and payment gateways.
+                </p>
+
+                <div className="flex flex-wrap items-center gap-3 pt-1">
+                  <Link
+                    to="/network"
+                    className="btn-glow inline-flex items-center gap-2 px-6 py-2.5 rounded-full text-sm font-semibold"
+                  >
+                    Start Exploring
+                    <ArrowRight className="h-4 w-4" />
+                  </Link>
+                  <Link
+                    to="/datasets"
+                    className="btn-glass inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-sm font-semibold"
+                  >
+                    <Database className="h-4 w-4 text-cyan-300" />
+                    Dataset Studio
+                  </Link>
+                </div>
+
+                <div className="inline-flex flex-wrap items-center gap-3 px-4 py-2 rounded-2xl glass-subcard text-xs text-slate-200">
+                  <span className="inline-flex items-center gap-1.5 font-medium text-cyan-200">
+                    <Network className="h-3.5 w-3.5" />
+                    {kpis.banksInvolved} Fictional Banks
+                  </span>
+                  <span className="text-white/20">•</span>
+                  <span>{kpis.totalAccounts.toLocaleString()} Accounts</span>
+                  <span className="text-white/20">•</span>
+                  <span>{kpis.totalTransactions.toLocaleString()} Txns</span>
+                  <span className="text-white/20">•</span>
+                  <span className="text-emerald-300 font-medium">
+                    F1 {fmtPct(kpis.f1Score)}
+                  </span>
+                </div>
+              </div>
+
+              <div className="lg:col-span-5 space-y-3">
+                {heroCards.map((card) => {
+                  const Icon = card.icon;
+                  return (
+                    <Link
+                      key={card.to}
+                      to={card.to}
+                      className="group flex items-center justify-between gap-4 p-4 rounded-2xl glass-subcard hover:bg-white/[0.08] hover:border-cyan-300/35 transition-all"
+                    >
+                      <div className="flex items-center gap-3.5">
+                        <div className="h-11 w-11 rounded-full bg-white/10 border border-white/20 flex items-center justify-center text-cyan-300 group-hover:scale-105 transition-transform shrink-0">
+                          <Icon className="h-5 w-5" />
+                        </div>
+                        <div>
+                          <h3 className="text-sm font-semibold text-white">
+                            {card.title}
+                          </h3>
+                          <p className="text-xs text-slate-300/80 mt-0.5">
+                            {card.desc}
+                          </p>
+                        </div>
+                      </div>
+                      <ArrowRight className="h-4 w-4 text-slate-300 group-hover:text-cyan-300 group-hover:translate-x-0.5 transition-all shrink-0" />
+                    </Link>
+                  );
+                })}
+              </div>
+            </div>
+          </section>
+
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
             <StatCard
               title="Total Accounts"
@@ -225,25 +337,25 @@ export default function Dashboard({
               <div className="lg:col-span-2">
                 <BaselineComparisonChart data={summary.baselineComparison} />
               </div>
-              <div className="rounded-xl border border-slate-800 bg-[#0b1324] p-5 flex flex-col justify-between">
+              <div className="glass-card rounded-2xl p-5 flex flex-col justify-between">
                 <div>
                   <h4 className="text-sm font-semibold text-white">
                     False-Positive Reduction Summary
                   </h4>
-                  <p className="text-xs text-slate-400 mt-1">
+                  <p className="text-xs text-slate-300/75 mt-1">
                     Comparing naive degree/volume flagging against NetraGraph&apos;s dwell-time and legitimacy controls on synthetic data.
                   </p>
                   <div className="mt-4 space-y-2.5">
                     {summary.baselineComparison.map((row) => (
                       <div
                         key={row.method}
-                        className="p-3 rounded-lg bg-[#070d1a] border border-slate-800 flex items-center justify-between text-xs"
+                        className="p-3 rounded-xl glass-subcard flex items-center justify-between text-xs"
                       >
                         <div>
                           <p className="font-semibold text-white">
                             {row.method}
                           </p>
-                          <p className="text-slate-400 mt-0.5">
+                          <p className="text-slate-300/75 mt-0.5">
                             P: {fmtPct(row.precision)} • R: {fmtPct(row.recall)}
                           </p>
                         </div>
@@ -251,7 +363,7 @@ export default function Dashboard({
                           <p className="font-mono font-bold text-cyan-300">
                             {row.falsePositives} FP
                           </p>
-                          <p className="text-[11px] text-slate-500">
+                          <p className="text-[11px] text-slate-400">
                             F1: {fmtPct(row.f1Score)}
                           </p>
                         </div>
@@ -262,13 +374,13 @@ export default function Dashboard({
                 <div className="mt-4 flex flex-wrap gap-2">
                   <Link
                     to="/network"
-                    className="flex-1 text-center px-3 py-2 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-semibold text-xs transition"
+                    className="flex-1 text-center px-3 py-2 rounded-full btn-glow font-semibold text-xs"
                   >
                     Open Network Graph
                   </Link>
                   <Link
                     to="/evaluation"
-                    className="flex-1 text-center px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-semibold text-xs transition"
+                    className="flex-1 text-center px-3 py-2 rounded-full btn-glass font-semibold text-xs"
                   >
                     Full Evaluation
                   </Link>

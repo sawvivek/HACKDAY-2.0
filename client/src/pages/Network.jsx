@@ -160,12 +160,12 @@ export default function Network({
 
   if (datasets.length === 0) {
     return (
-      <div className="rounded-xl border border-dashed border-slate-700 bg-[#0b1324] p-10 text-center">
-        <NetworkIcon className="h-10 w-10 text-cyan-400 mx-auto" />
+      <div className="glass-card rounded-3xl p-10 text-center">
+        <NetworkIcon className="h-10 w-10 text-cyan-300 mx-auto" />
         <h3 className="mt-3 text-base font-semibold text-white">
           No Datasets Available
         </h3>
-        <p className="mt-1 text-sm text-slate-400">
+        <p className="mt-1 text-sm text-slate-300">
           Generate a synthetic dataset in Dataset Management first.
         </p>
       </div>
@@ -175,8 +175,8 @@ export default function Network({
   return (
     <div className="space-y-4">
       {errorMsg && (
-        <div className="p-3.5 rounded-xl border border-red-500/40 bg-red-500/10 text-red-200 text-xs flex items-center gap-2">
-          <AlertCircle className="h-4 w-4 text-red-400 shrink-0" />
+        <div className="p-3.5 rounded-2xl glass-card border-red-400/40 bg-red-500/10 text-red-200 text-xs flex items-center gap-2">
+          <AlertCircle className="h-4 w-4 text-red-300 shrink-0" />
           <span>{errorMsg}</span>
         </div>
       )}
@@ -191,33 +191,33 @@ export default function Network({
 
       {graphData.statistics && (
         <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
-          <div className="rounded-lg border border-slate-800 bg-[#0b1324] px-4 py-2.5">
-            <p className="text-[11px] text-slate-400">Total Nodes / Edges</p>
+          <div className="glass-card rounded-2xl px-4 py-2.5">
+            <p className="text-[11px] text-slate-300/80">Total Nodes / Edges</p>
             <p className="text-sm font-bold text-white mt-0.5">
               {graphData.statistics.nodeCount} /{' '}
               {graphData.statistics.edgeCount.toLocaleString()}
             </p>
           </div>
-          <div className="rounded-lg border border-slate-800 bg-[#0b1324] px-4 py-2.5">
-            <p className="text-[11px] text-slate-400">Unique Directed Pairs</p>
+          <div className="glass-card rounded-2xl px-4 py-2.5">
+            <p className="text-[11px] text-slate-300/80">Unique Directed Pairs</p>
             <p className="text-sm font-bold text-white mt-0.5">
               {graphData.statistics.aggregatedEdgeCount.toLocaleString()}
             </p>
           </div>
-          <div className="rounded-lg border border-slate-800 bg-[#0b1324] px-4 py-2.5">
-            <p className="text-[11px] text-slate-400">Cross-Bank Ratio</p>
+          <div className="glass-card rounded-2xl px-4 py-2.5">
+            <p className="text-[11px] text-slate-300/80">Cross-Bank Ratio</p>
             <p className="text-sm font-bold text-cyan-300 mt-0.5">
               {Math.round(graphData.statistics.crossBankRatio * 100)}%
             </p>
           </div>
-          <div className="rounded-lg border border-slate-800 bg-[#0b1324] px-4 py-2.5">
-            <p className="text-[11px] text-slate-400">Total Graph Volume</p>
+          <div className="glass-card rounded-2xl px-4 py-2.5">
+            <p className="text-[11px] text-slate-300/80">Total Graph Volume</p>
             <p className="text-sm font-bold text-white mt-0.5">
               ${Math.round(graphData.statistics.totalVolume).toLocaleString()}
             </p>
           </div>
-          <div className="rounded-lg border border-slate-800 bg-[#0b1324] px-4 py-2.5">
-            <p className="text-[11px] text-slate-400">Connected Components</p>
+          <div className="glass-card rounded-2xl px-4 py-2.5">
+            <p className="text-[11px] text-slate-300/80">Connected Components</p>
             <p className="text-sm font-bold text-white mt-0.5">
               {graphData.statistics.connectedComponentCount}
             </p>
@@ -228,7 +228,7 @@ export default function Network({
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-4">
         <div className="xl:col-span-2 relative">
           {loadingGraph && (
-            <div className="absolute inset-0 z-10 bg-[#060b16]/75 backdrop-blur-xs rounded-xl flex items-center justify-center text-sm text-cyan-300">
+            <div className="absolute inset-0 z-10 bg-[#05091a]/70 backdrop-blur-xs rounded-2xl flex items-center justify-center text-sm text-cyan-300">
               Loading filtered network graph...
             </div>
           )}

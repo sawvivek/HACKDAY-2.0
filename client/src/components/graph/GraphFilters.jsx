@@ -27,15 +27,15 @@ export default function GraphFilters({
   onResetAll,
 }) {
   return (
-    <div className="rounded-xl border border-slate-800 bg-[#0b1324] p-4 space-y-3">
+    <div className="glass-card rounded-2xl p-4 space-y-3">
       <div className="flex flex-wrap items-end gap-3">
         <form onSubmit={onApplySearch} className="flex items-end gap-2">
           <div>
-            <label className="block text-[11px] font-medium text-slate-400 mb-1">
+            <label className="block text-[11px] font-medium text-slate-300 mb-1">
               Search Account ID
             </label>
             <div className="relative">
-              <Search className="h-3.5 w-3.5 text-slate-400 absolute left-2.5 top-2.5" />
+              <Search className="h-3.5 w-3.5 text-slate-400 absolute left-3 top-2.5" />
               <input
                 type="text"
                 placeholder="e.g. ACC00042"
@@ -43,20 +43,20 @@ export default function GraphFilters({
                 onChange={(e) =>
                   onChangeFilters({ ...filters, search: e.target.value })
                 }
-                className="w-40 rounded-lg bg-[#070d1a] border border-slate-700 pl-8 pr-3 py-1.5 text-xs text-white font-mono focus:outline-none focus:border-cyan-400"
+                className="w-40 glass-input rounded-full pl-8 pr-3 py-1.5 text-xs font-mono"
               />
             </div>
           </div>
           <button
             type="submit"
-            className="px-3 py-1.5 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 border border-cyan-500/30 text-xs font-medium cursor-pointer"
+            className="btn-glow px-4 py-1.5 rounded-full text-xs font-semibold cursor-pointer"
           >
             Focus
           </button>
         </form>
 
         <div>
-          <label className="block text-[11px] font-medium text-slate-400 mb-1">
+          <label className="block text-[11px] font-medium text-slate-300 mb-1">
             Focus Cluster
           </label>
           <select
@@ -68,11 +68,13 @@ export default function GraphFilters({
                 focusAccountId: '',
               })
             }
-            className="rounded-lg bg-[#070d1a] border border-slate-700 px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-cyan-400"
+            className="glass-input rounded-full px-3 py-1.5 text-xs"
           >
-            <option value="">All Clusters / Overview</option>
+            <option value="" className="bg-[#09122e]">
+              All Clusters / Overview
+            </option>
             {clusters.map((c) => (
-              <option key={c.clusterId} value={c.clusterId}>
+              <option key={c.clusterId} value={c.clusterId} className="bg-[#09122e]">
                 {c.clusterId} ({c.accountCount} accts • Max {c.maxRiskScore})
               </option>
             ))}
@@ -80,7 +82,7 @@ export default function GraphFilters({
         </div>
 
         <div>
-          <label className="block text-[11px] font-medium text-slate-400 mb-1">
+          <label className="block text-[11px] font-medium text-slate-300 mb-1">
             Risk Band
           </label>
           <select
@@ -93,11 +95,13 @@ export default function GraphFilters({
                 focusAccountId: '',
               })
             }
-            className="rounded-lg bg-[#070d1a] border border-slate-700 px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-cyan-400"
+            className="glass-input rounded-full px-3 py-1.5 text-xs"
           >
-            <option value="">All Risk Bands</option>
+            <option value="" className="bg-[#09122e]">
+              All Risk Bands
+            </option>
             {RISK_BANDS.map((r) => (
-              <option key={r} value={r}>
+              <option key={r} value={r} className="bg-[#09122e]">
                 {r} Risk
               </option>
             ))}
@@ -105,7 +109,7 @@ export default function GraphFilters({
         </div>
 
         <div>
-          <label className="block text-[11px] font-medium text-slate-400 mb-1">
+          <label className="block text-[11px] font-medium text-slate-300 mb-1">
             Pattern
           </label>
           <select
@@ -118,11 +122,13 @@ export default function GraphFilters({
                 focusAccountId: '',
               })
             }
-            className="rounded-lg bg-[#070d1a] border border-slate-700 px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-cyan-400"
+            className="glass-input rounded-full px-3 py-1.5 text-xs"
           >
-            <option value="">All Patterns</option>
+            <option value="" className="bg-[#09122e]">
+              All Patterns
+            </option>
             {PATTERNS.map((p) => (
-              <option key={p} value={p}>
+              <option key={p} value={p} className="bg-[#09122e]">
                 {p}
               </option>
             ))}
@@ -130,17 +136,19 @@ export default function GraphFilters({
         </div>
 
         <div>
-          <label className="block text-[11px] font-medium text-slate-400 mb-1">
+          <label className="block text-[11px] font-medium text-slate-300 mb-1">
             Bank
           </label>
           <select
             value={filters.bank}
             onChange={(e) => onChangeFilters({ ...filters, bank: e.target.value })}
-            className="rounded-lg bg-[#070d1a] border border-slate-700 px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-cyan-400"
+            className="glass-input rounded-full px-3 py-1.5 text-xs"
           >
-            <option value="">All 5 Banks</option>
+            <option value="" className="bg-[#09122e]">
+              All 5 Banks
+            </option>
             {BANKS.map((b) => (
-              <option key={b} value={b}>
+              <option key={b} value={b} className="bg-[#09122e]">
                 {b}
               </option>
             ))}
@@ -148,7 +156,7 @@ export default function GraphFilters({
         </div>
 
         <div>
-          <label className="block text-[11px] font-medium text-slate-400 mb-1">
+          <label className="block text-[11px] font-medium text-slate-300 mb-1">
             Account Type
           </label>
           <select
@@ -156,11 +164,13 @@ export default function GraphFilters({
             onChange={(e) =>
               onChangeFilters({ ...filters, accountType: e.target.value })
             }
-            className="rounded-lg bg-[#070d1a] border border-slate-700 px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-cyan-400"
+            className="glass-input rounded-full px-3 py-1.5 text-xs"
           >
-            <option value="">All Types</option>
+            <option value="" className="bg-[#09122e]">
+              All Types
+            </option>
             {ACCOUNT_TYPES.map((t) => (
-              <option key={t} value={t}>
+              <option key={t} value={t} className="bg-[#09122e]">
                 {t}
               </option>
             ))}
@@ -168,7 +178,7 @@ export default function GraphFilters({
         </div>
 
         <div>
-          <label className="block text-[11px] font-medium text-slate-400 mb-1">
+          <label className="block text-[11px] font-medium text-slate-300 mb-1">
             Max Nodes
           </label>
           <select
@@ -176,17 +186,25 @@ export default function GraphFilters({
             onChange={(e) =>
               onChangeFilters({ ...filters, limit: Number(e.target.value) })
             }
-            className="rounded-lg bg-[#070d1a] border border-slate-700 px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-cyan-400"
+            className="glass-input rounded-full px-3 py-1.5 text-xs"
           >
-            <option value={60}>60 nodes</option>
-            <option value={100}>100 nodes</option>
-            <option value={150}>150 nodes</option>
-            <option value={220}>220 nodes</option>
+            <option value={60} className="bg-[#09122e]">
+              60 nodes
+            </option>
+            <option value={100} className="bg-[#09122e]">
+              100 nodes
+            </option>
+            <option value={150} className="bg-[#09122e]">
+              150 nodes
+            </option>
+            <option value={220} className="bg-[#09122e]">
+              220 nodes
+            </option>
           </select>
         </div>
 
         <div>
-          <label className="block text-[11px] font-medium text-slate-400 mb-1">
+          <label className="block text-[11px] font-medium text-slate-300 mb-1">
             Layout
           </label>
           <select
@@ -194,19 +212,27 @@ export default function GraphFilters({
             onChange={(e) =>
               onChangeFilters({ ...filters, layout: e.target.value })
             }
-            className="rounded-lg bg-[#070d1a] border border-slate-700 px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-cyan-400"
+            className="glass-input rounded-full px-3 py-1.5 text-xs"
           >
-            <option value="cose">Force-Directed (COSE)</option>
-            <option value="concentric">Concentric</option>
-            <option value="breadthfirst">Breadthfirst</option>
-            <option value="circle">Circular</option>
+            <option value="cose" className="bg-[#09122e]">
+              Force-Directed (COSE)
+            </option>
+            <option value="concentric" className="bg-[#09122e]">
+              Concentric
+            </option>
+            <option value="breadthfirst" className="bg-[#09122e]">
+              Breadthfirst
+            </option>
+            <option value="circle" className="bg-[#09122e]">
+              Circular
+            </option>
           </select>
         </div>
 
         <button
           type="button"
           onClick={onResetAll}
-          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs cursor-pointer"
+          className="btn-glass inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs cursor-pointer"
         >
           <RotateCcw className="h-3 w-3" />
           Reset

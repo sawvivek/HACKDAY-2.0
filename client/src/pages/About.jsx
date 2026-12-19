@@ -45,9 +45,9 @@ const sections = [
 export default function About() {
   return (
     <div className="max-w-5xl space-y-6">
-      <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-5">
+      <div className="glass-card rounded-2xl p-5 border-amber-400/40 bg-amber-500/10">
         <div className="flex items-start gap-3">
-          <AlertTriangle className="h-6 w-6 text-amber-400 shrink-0 mt-0.5" />
+          <AlertTriangle className="h-6 w-6 text-amber-300 shrink-0 mt-0.5" />
           <div>
             <h3 className="text-base font-bold text-amber-200">
               SIMULATION — SYNTHETIC DATA ONLY
@@ -63,17 +63,16 @@ export default function About() {
         {sections.map((sec) => {
           const Icon = sec.icon;
           return (
-            <div
-              key={sec.title}
-              className="rounded-xl border border-slate-800 bg-[#0b1324] p-5"
-            >
-              <div className="flex items-center gap-2.5 text-cyan-400">
-                <Icon className="h-5 w-5" />
+            <div key={sec.title} className="glass-card rounded-2xl p-5">
+              <div className="flex items-center gap-2.5 text-cyan-300">
+                <div className="h-9 w-9 rounded-full bg-cyan-400/15 border border-cyan-300/30 flex items-center justify-center shrink-0">
+                  <Icon className="h-4 w-4" />
+                </div>
                 <h4 className="text-sm font-semibold text-white">
                   {sec.title}
                 </h4>
               </div>
-              <p className="mt-2.5 text-xs text-slate-300 leading-relaxed">
+              <p className="mt-3 text-xs text-slate-300/90 leading-relaxed">
                 {sec.body}
               </p>
             </div>
@@ -81,14 +80,14 @@ export default function About() {
         })}
       </div>
 
-      <div className="rounded-xl border border-slate-800 bg-[#0b1324] p-5 space-y-2">
-        <div className="flex items-center gap-2 text-cyan-400">
+      <div className="glass-card rounded-2xl p-5 space-y-2">
+        <div className="flex items-center gap-2 text-cyan-300">
           <Cpu className="h-4 w-4" />
           <h4 className="text-sm font-semibold text-white">
             Known Limitations &amp; Responsible Interpretation
           </h4>
         </div>
-        <ul className="list-disc pl-5 text-xs text-slate-300 space-y-1.5 leading-relaxed">
+        <ul className="list-disc pl-5 text-xs text-slate-300/90 space-y-1.5 leading-relaxed">
           <li>
             <strong>Synthetic Benchmark Scope:</strong> Precision, recall, and F1 scores are measured on simulated networks and do not guarantee equivalent performance on production banking traffic.
           </li>

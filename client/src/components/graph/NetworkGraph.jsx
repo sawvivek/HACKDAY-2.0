@@ -131,13 +131,13 @@ export default function NetworkGraph({
             'border-color': 'data(borderColor)',
             'border-width': 3,
             label: 'data(label)',
-            color: '#e2e8f0',
+            color: '#f1f5f9',
             'font-size': 9,
             'font-family': 'ui-monospace, SFMono-Regular, Menlo, monospace',
             'text-valign': 'bottom',
             'text-margin-y': 5,
-            'text-background-color': '#070d1a',
-            'text-background-opacity': 0.78,
+            'text-background-color': '#05091a',
+            'text-background-opacity': 0.82,
             'text-background-padding': '2px',
             width: 'mapData(totalDegree, 1, 150, 24, 56)',
             height: 'mapData(totalDegree, 1, 150, 24, 56)',
@@ -158,36 +158,36 @@ export default function NetworkGraph({
             'border-width': 5,
             'border-color': '#f8fafc',
             'overlay-color': '#38bdf8',
-            'overlay-opacity': 0.22,
+            'overlay-opacity': 0.25,
           },
         },
         {
           selector: 'edge',
           style: {
             width: 'mapData(transactionCount, 1, 20, 1.5, 5)',
-            'line-color': '#475569',
-            'target-arrow-color': '#475569',
+            'line-color': '#64748b',
+            'target-arrow-color': '#64748b',
             'target-arrow-shape': 'triangle',
             'arrow-scale': 0.9,
             'curve-style': 'bezier',
-            opacity: 0.72,
+            opacity: 0.65,
           },
         },
         {
           selector: 'edge[isCrossBank = 1]',
           style: {
-            'line-color': '#0ea5e9',
-            'target-arrow-color': '#22d3ee',
+            'line-color': '#38bdf8',
+            'target-arrow-color': '#38bdf8',
             'line-style': 'dashed',
             'line-dash-pattern': [6, 3],
-            opacity: 0.85,
+            opacity: 0.88,
           },
         },
         {
           selector: 'edge:selected',
           style: {
-            'line-color': '#f59e0b',
-            'target-arrow-color': '#f59e0b',
+            'line-color': '#fbbf24',
+            'target-arrow-color': '#fbbf24',
             width: 4,
             opacity: 1,
           },
@@ -273,12 +273,15 @@ export default function NetworkGraph({
 
   return (
     <div
-      className={`relative rounded-xl border border-slate-800 bg-[#060b16] overflow-hidden ${heightClass}`}
+      className={`relative glass-card rounded-2xl overflow-hidden ${heightClass}`}
     >
-      <div ref={containerRef} className="w-full h-full" />
+      <div
+        ref={containerRef}
+        className="w-full h-full bg-[#040919]/65"
+      />
 
       <div className="absolute top-3 left-3 flex flex-wrap items-center gap-2 pointer-events-none">
-        <div className="px-3 py-1.5 rounded-lg bg-[#0b1324]/90 border border-slate-800 text-[11px] text-slate-300 backdrop-blur">
+        <div className="px-3.5 py-1.5 rounded-full glass-panel text-[11px] text-slate-200">
           Showing <span className="text-white font-semibold">{nodes.length}</span>{' '}
           nodes &amp;{' '}
           <span className="text-white font-semibold">{edges.length}</span>{' '}
@@ -291,7 +294,7 @@ export default function NetworkGraph({
           type="button"
           onClick={() => handleZoom(1.25)}
           title="Zoom In"
-          className="p-2 rounded-lg bg-[#0b1324]/90 hover:bg-slate-800 border border-slate-700 text-slate-200 cursor-pointer"
+          className="btn-glass p-2 rounded-full cursor-pointer"
         >
           <ZoomIn className="h-4 w-4" />
         </button>
@@ -299,7 +302,7 @@ export default function NetworkGraph({
           type="button"
           onClick={() => handleZoom(0.8)}
           title="Zoom Out"
-          className="p-2 rounded-lg bg-[#0b1324]/90 hover:bg-slate-800 border border-slate-700 text-slate-200 cursor-pointer"
+          className="btn-glass p-2 rounded-full cursor-pointer"
         >
           <ZoomOut className="h-4 w-4" />
         </button>
@@ -307,23 +310,23 @@ export default function NetworkGraph({
           type="button"
           onClick={handleFit}
           title="Fit Graph"
-          className="p-2 rounded-lg bg-[#0b1324]/90 hover:bg-slate-800 border border-slate-700 text-slate-200 cursor-pointer"
+          className="btn-glass p-2 rounded-full cursor-pointer"
         >
           <Maximize2 className="h-4 w-4" />
         </button>
       </div>
 
       {hoverInfo && (
-        <div className="absolute bottom-14 left-3 max-w-sm px-3 py-2 rounded-lg bg-[#0b1324]/95 border border-cyan-500/40 shadow-lg pointer-events-none">
+        <div className="absolute bottom-14 left-3 max-w-sm px-3.5 py-2.5 rounded-2xl glass-panel border-cyan-300/40 pointer-events-none">
           <p className="text-xs font-mono font-semibold text-cyan-300">
             {hoverInfo.title}
           </p>
-          <p className="text-[11px] text-slate-200">{hoverInfo.subtitle}</p>
-          <p className="text-[11px] text-slate-400 mt-0.5">{hoverInfo.meta}</p>
+          <p className="text-[11px] text-slate-100">{hoverInfo.subtitle}</p>
+          <p className="text-[11px] text-slate-300/80 mt-0.5">{hoverInfo.meta}</p>
         </div>
       )}
 
-      <div className="absolute bottom-3 left-3 right-3 flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-lg bg-[#0b1324]/90 border border-slate-800 text-[11px] text-slate-300 pointer-events-none">
+      <div className="absolute bottom-3 left-3 right-3 flex flex-wrap items-center justify-between gap-2 px-4 py-2 rounded-full glass-panel text-[11px] text-slate-200 pointer-events-none">
         <div className="flex flex-wrap items-center gap-3">
           <span className="inline-flex items-center gap-1.5">
             <span className="h-2.5 w-2.5 rounded-full bg-red-600" />
@@ -337,7 +340,7 @@ export default function NetworkGraph({
             <span className="h-2.5 w-2.5 rounded-full bg-emerald-600" />
             Low Risk
           </span>
-          <span className="text-slate-600">|</span>
+          <span className="text-white/20">|</span>
           {Object.entries(BANK_BORDER_COLORS).map(([bank, color]) => (
             <span key={bank} className="inline-flex items-center gap-1">
               <span
@@ -348,7 +351,7 @@ export default function NetworkGraph({
             </span>
           ))}
         </div>
-        <span className="inline-flex items-center gap-1.5 text-slate-400">
+        <span className="inline-flex items-center gap-1.5 text-cyan-200">
           <span className="w-4 border-t-2 border-dashed border-cyan-400" />
           Cross-bank edge
         </span>
