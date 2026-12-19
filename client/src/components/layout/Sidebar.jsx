@@ -68,7 +68,7 @@ export default function Sidebar() {
               className={({ isActive }) =>
                 `flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all ${
                   isActive
-                    ? 'bg-gradient-to-r from-cyan-400/20 via-blue-500/20 to-violet-500/20 text-white border border-cyan-300/35 shadow-[0_0_20px_rgba(56,189,248,0.18)]'
+                    ? 'glass-card border-cyan-300/40 text-white shadow-[0_0_20px_rgba(56,189,248,0.18)]'
                     : 'text-slate-300/90 hover:bg-white/[0.06] hover:text-white border border-transparent'
                 }`
               }
@@ -108,7 +108,7 @@ export default function Sidebar() {
       )}
 
       <aside
-        className={`fixed lg:static inset-y-0 left-0 z-50 w-64 shrink-0 border-r border-white/10 bg-[#070e27]/70 backdrop-blur-2xl flex flex-col transform transition-transform lg:transform-none ${
+        className={`fixed lg:static inset-y-0 left-0 z-50 w-64 shrink-0 border-r ng-sidebar-surface backdrop-blur-2xl flex flex-col transform transition-transform lg:transform-none ${
           mobileOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
         }`}
       >

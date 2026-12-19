@@ -9,6 +9,7 @@ import {
   Search,
 } from 'lucide-react';
 import RiskBadge from '../components/common/RiskBadge';
+import useDebounce from '../hooks/useDebounce';
 import {
   extractApiError,
   getExportCsvUrl,
@@ -49,6 +50,7 @@ export default function ReviewQueue({ selectedDatasetId, analysisVersion }) {
   const [totalPages, setTotalPages] = useState(1);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState(null);
+  const debouncedSearch = useDebounce(filters.search, 250);
 
   const loadQueue = useCallback(async () => {
     if (!selectedDatasetId) return;
@@ -57,7 +59,7 @@ export default function ReviewQueue({ selectedDatasetId, analysisVersion }) {
     try {
       const res = await getPredictions({
         datasetId: selectedDatasetId,
-        search: filters.search || undefined,
+        search: debouncedSearch || undefined,
         riskBand: filters.riskBand || undefined,
         bank: filters.bank || undefined,
         pattern: filters.pattern || undefined,
@@ -75,7 +77,19 @@ export default function ReviewQueue({ selectedDatasetId, analysisVersion }) {
     } finally {
       setLoading(false);
     }
-  }, [selectedDatasetId, analysisVersion, filters]);
+  }, [
+    selectedDatasetId,
+    analysisVersion,
+    debouncedSearch,
+    filters.riskBand,
+    filters.bank,
+    filters.pattern,
+    filters.flaggedOnly,
+    filters.sortBy,
+    filters.sortDir,
+    filters.page,
+    filters.limit,
+  ]);
 
   useEffect(() => {
     loadQueue();

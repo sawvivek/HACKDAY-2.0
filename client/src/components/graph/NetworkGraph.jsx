@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import cytoscape from 'cytoscape';
 import { Maximize2, ZoomIn, ZoomOut } from 'lucide-react';
+import { useTheme } from '../../context/ThemeContext';
 
 const BANK_BORDER_COLORS = {
   'Bank Alpha': '#22d3ee',
@@ -24,7 +25,83 @@ const TYPE_FILL_COLORS = {
   Gateway: '#0369a1',
 };
 
-export default function NetworkGraph({
+function buildCyStyles(themeMeta) {
+  const focusStroke = themeMeta.isLight ? '#0f172a' : '#ffffff';
+  const selectedBorder = themeMeta.isLight ? '#0284c7' : '#f8fafc';
+
+  return [
+    {
+      selector: 'node',
+      style: {
+        'background-color': 'data(fillColor)',
+        'border-color': 'data(borderColor)',
+        'border-width': 3,
+        label: 'data(label)',
+        color: themeMeta.cyLabelColor,
+        'font-size': 9,
+        'font-family': 'ui-monospace, SFMono-Regular, Menlo, monospace',
+        'text-valign': 'bottom',
+        'text-margin-y': 5,
+        'text-background-color': themeMeta.cyLabelBg,
+        'text-background-opacity': 0.85,
+        'text-background-padding': '2px',
+        width: 'mapData(totalDegree, 1, 150, 24, 56)',
+        height: 'mapData(totalDegree, 1, 150, 24, 56)',
+      },
+    },
+    {
+      selector: 'node[isFocus = 1]',
+      style: {
+        'border-width': 5,
+        'border-color': focusStroke,
+        'font-weight': 'bold',
+        color: focusStroke,
+      },
+    },
+    {
+      selector: 'node:selected',
+      style: {
+        'border-width': 5,
+        'border-color': selectedBorder,
+        'overlay-color': themeMeta.cyCrossEdgeColor,
+        'overlay-opacity': 0.25,
+      },
+    },
+    {
+      selector: 'edge',
+      style: {
+        width: 'mapData(transactionCount, 1, 20, 1.5, 5)',
+        'line-color': themeMeta.cyEdgeColor,
+        'target-arrow-color': themeMeta.cyEdgeColor,
+        'target-arrow-shape': 'triangle',
+        'arrow-scale': 0.9,
+        'curve-style': 'bezier',
+        opacity: 0.65,
+      },
+    },
+    {
+      selector: 'edge[isCrossBank = 1]',
+      style: {
+        'line-color': themeMeta.cyCrossEdgeColor,
+        'target-arrow-color': themeMeta.cyCrossEdgeColor,
+        'line-style': 'dashed',
+        'line-dash-pattern': [6, 3],
+        opacity: 0.9,
+      },
+    },
+    {
+      selector: 'edge:selected',
+      style: {
+        'line-color': '#fbbf24',
+        'target-arrow-color': '#fbbf24',
+        width: 4,
+        opacity: 1,
+      },
+    },
+  ];
+}
+
+function NetworkGraph({
   nodes = [],
   edges = [],
   layoutName = 'cose',
@@ -34,6 +111,9 @@ export default function NetworkGraph({
   onSelectEdge,
   heightClass = 'h-[580px]',
 }) {
+  const { themeMeta } = useTheme();
+  const themeMetaRef = useRef(themeMeta);
+  themeMetaRef.current = themeMeta;
   const containerRef = useRef(null);
   const cyRef = useRef(null);
   const [hoverInfo, setHoverInfo] = useState(null);
@@ -123,76 +203,8 @@ export default function NetworkGraph({
       minZoom: 0.2,
       maxZoom: 3.5,
       wheelSensitivity: 0.25,
-      style: [
-        {
-          selector: 'node',
-          style: {
-            'background-color': 'data(fillColor)',
-            'border-color': 'data(borderColor)',
-            'border-width': 3,
-            label: 'data(label)',
-            color: '#f1f5f9',
-            'font-size': 9,
-            'font-family': 'ui-monospace, SFMono-Regular, Menlo, monospace',
-            'text-valign': 'bottom',
-            'text-margin-y': 5,
-            'text-background-color': '#05091a',
-            'text-background-opacity': 0.82,
-            'text-background-padding': '2px',
-            width: 'mapData(totalDegree, 1, 150, 24, 56)',
-            height: 'mapData(totalDegree, 1, 150, 24, 56)',
-          },
-        },
-        {
-          selector: 'node[isFocus = 1]',
-          style: {
-            'border-width': 5,
-            'border-color': '#ffffff',
-            'font-weight': 'bold',
-            color: '#ffffff',
-          },
-        },
-        {
-          selector: 'node:selected',
-          style: {
-            'border-width': 5,
-            'border-color': '#f8fafc',
-            'overlay-color': '#38bdf8',
-            'overlay-opacity': 0.25,
-          },
-        },
-        {
-          selector: 'edge',
-          style: {
-            width: 'mapData(transactionCount, 1, 20, 1.5, 5)',
-            'line-color': '#64748b',
-            'target-arrow-color': '#64748b',
-            'target-arrow-shape': 'triangle',
-            'arrow-scale': 0.9,
-            'curve-style': 'bezier',
-            opacity: 0.65,
-          },
-        },
-        {
-          selector: 'edge[isCrossBank = 1]',
-          style: {
-            'line-color': '#38bdf8',
-            'target-arrow-color': '#38bdf8',
-            'line-style': 'dashed',
-            'line-dash-pattern': [6, 3],
-            opacity: 0.88,
-          },
-        },
-        {
-          selector: 'edge:selected',
-          style: {
-            'line-color': '#fbbf24',
-            'target-arrow-color': '#fbbf24',
-            width: 4,
-            opacity: 1,
-          },
-        },
-      ],
+      textureOnViewport: true,
+      style: buildCyStyles(themeMetaRef.current),
       layout: layoutConfig,
     });
 
@@ -247,6 +259,12 @@ export default function NetworkGraph({
 
   useEffect(() => {
     const cy = cyRef.current;
+    if (!cy) return;
+    cy.style(buildCyStyles(themeMeta));
+  }, [themeMeta]);
+
+  useEffect(() => {
+    const cy = cyRef.current;
     if (!cy || !selectedNodeId) return;
     cy.nodes().unselect();
     const target = cy.getElementById(selectedNodeId);
@@ -277,7 +295,7 @@ export default function NetworkGraph({
     >
       <div
         ref={containerRef}
-        className="w-full h-full bg-[#040919]/65"
+        className="w-full h-full ng-graph-surface transition-colors duration-300"
       />
 
       <div className="absolute top-3 left-3 flex flex-wrap items-center gap-2 pointer-events-none">
@@ -359,3 +377,5 @@ export default function NetworkGraph({
     </div>
   );
 }
+
+export default memo(NetworkGraph);

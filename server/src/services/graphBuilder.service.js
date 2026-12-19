@@ -258,6 +258,10 @@ export function getUniqueCounterparties(graph, accountId) {
  * Identifies weakly connected components across all accounts using iterative BFS.
  */
 export function getConnectedComponents(graph) {
+  if (graph._cachedComponents) {
+    return graph._cachedComponents;
+  }
+
   const visited = new Set();
   const rawComponents = [];
 
@@ -322,11 +326,13 @@ export function getConnectedComponents(graph) {
     };
   });
 
-  return {
+  const result = {
     componentCount: components.length,
     accountToComponent,
     components,
   };
+  graph._cachedComponents = result;
+  return result;
 }
 
 /**

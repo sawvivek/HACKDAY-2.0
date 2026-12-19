@@ -5,7 +5,6 @@ import NetworkGraph from '../components/graph/NetworkGraph';
 import NodeDetails from '../components/graph/NodeDetails';
 import {
   extractApiError,
-  getAccountNetwork,
   getClusters,
   getDetailedAccountAnalysis,
   getNetworkGraph,
@@ -100,12 +99,20 @@ export default function Network({
       setSelectedEdge(null);
       setLoadingDetail(true);
       try {
-        const [detailRes, netRes] = await Promise.all([
-          getDetailedAccountAnalysis(accountId, selectedDatasetId),
-          getAccountNetwork(accountId, { datasetId: selectedDatasetId, hops: 1 }),
-        ]);
-        setNodeDetail(detailRes.data);
-        setNodeNetwork(netRes.data);
+        const detailRes = await getDetailedAccountAnalysis(
+          accountId,
+          selectedDatasetId
+        );
+        const detail = detailRes.data;
+        setNodeDetail(detail);
+        setNodeNetwork(
+          detail
+            ? {
+                incomingNeighbours: detail.incomingNeighbours || [],
+                outgoingNeighbours: detail.outgoingNeighbours || [],
+              }
+            : null
+        );
       } catch (err) {
         setErrorMsg(extractApiError(err));
       } finally {
@@ -228,7 +235,7 @@ export default function Network({
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-4">
         <div className="xl:col-span-2 relative">
           {loadingGraph && (
-            <div className="absolute inset-0 z-10 bg-[#05091a]/70 backdrop-blur-xs rounded-2xl flex items-center justify-center text-sm text-cyan-300">
+            <div className="absolute inset-0 z-10 ng-graph-surface backdrop-blur-xs rounded-2xl flex items-center justify-center text-sm text-cyan-300">
               Loading filtered network graph...
             </div>
           )}

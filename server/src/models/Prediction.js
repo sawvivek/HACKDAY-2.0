@@ -98,6 +98,7 @@ const predictionSchema = new mongoose.Schema({
 predictionSchema.index({ datasetId: 1, accountId: 1 }, { unique: true });
 predictionSchema.index({ datasetId: 1, riskScore: -1 });
 predictionSchema.index({ datasetId: 1, riskBand: 1, bank: 1 });
+predictionSchema.index({ datasetId: 1, flaggedForReview: 1, riskScore: -1 });
 
 const Prediction = mongoose.model('Prediction', predictionSchema);
 export default Prediction;

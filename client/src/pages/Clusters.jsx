@@ -279,7 +279,7 @@ export default function Clusters({ selectedDatasetId, analysisVersion }) {
                 </h4>
                 <div className="overflow-x-auto max-h-72 overflow-y-auto">
                   <table className="w-full text-left text-xs">
-                    <thead className="text-slate-300 border-b border-white/10">
+                    <thead className="text-slate-300 border-b border-white/10 sticky top-0 glass-panel backdrop-blur-md z-10">
                       <tr>
                         <th className="py-2 pr-3">Txn ID</th>
                         <th className="py-2 pr-3">Timestamp</th>

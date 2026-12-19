@@ -4,10 +4,12 @@ import {
   ArrowRight,
   CheckCircle2,
   Loader2,
+  Palette,
   RefreshCw,
   X,
   XCircle,
 } from 'lucide-react';
+import { useTheme } from '../../context/ThemeContext';
 
 export default function Header({
   health,
@@ -20,11 +22,12 @@ export default function Header({
   runningAnalysis = false,
 }) {
   const [bannerDismissed, setBannerDismissed] = useState(false);
+  const { themeMeta, cycleTheme } = useTheme();
   const isConnected = health?.database?.readyState === 1;
   const activeDataset = datasets.find((d) => d._id === selectedDatasetId);
 
   return (
-    <header className="sticky top-0 z-30 border-b border-white/10 bg-[#060d24]/65 backdrop-blur-xl">
+    <header className="sticky top-0 z-30 border-b ng-header-surface backdrop-blur-xl">
       {!bannerDismissed && (
         <div className="px-6 py-2 bg-gradient-to-r from-cyan-500/10 via-indigo-500/10 to-amber-500/10 border-b border-white/10 flex items-center justify-between gap-3 text-xs text-amber-100">
           <div className="flex items-center gap-2 font-medium">
@@ -71,7 +74,7 @@ export default function Header({
               aria-label="Active Simulation Dataset"
             >
               {datasets.map((ds) => (
-                <option key={ds._id} value={ds._id} className="bg-[#09122e]">
+                <option key={ds._id} value={ds._id}>
                   {ds.name} ({ds.counts.accounts} accts • {ds.analysisStatus})
                 </option>
               ))}
@@ -100,6 +103,20 @@ export default function Header({
               )}
             </button>
           )}
+
+          <button
+            type="button"
+            onClick={cycleTheme}
+            className="btn-glass inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-medium cursor-pointer"
+            aria-label="Switch color theme"
+            title="Switch website color theme"
+          >
+            <span
+              className={`h-2.5 w-2.5 rounded-full bg-gradient-to-r ${themeMeta.swatch}`}
+            />
+            <Palette className="h-3.5 w-3.5 text-cyan-300" />
+            <span className="hidden sm:inline">{themeMeta.label}</span>
+          </button>
 
           <div
             className={`flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-medium backdrop-blur-md border ${

@@ -1,3 +1,4 @@
+import { memo } from 'react';
 import {
   Area,
   AreaChart,
@@ -10,17 +11,21 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
+import { useTheme } from '../../context/ThemeContext';
 
-const TOOLTIP_STYLE = {
-  backgroundColor: 'rgba(8, 15, 38, 0.92)',
-  borderColor: 'rgba(255, 255, 255, 0.16)',
-  borderRadius: '12px',
-  fontSize: '12px',
-  color: '#f8fafc',
-  backdropFilter: 'blur(12px)',
-};
+export const TransactionsByBankChart = memo(function TransactionsByBankChart({
+  data = [],
+}) {
+  const { themeMeta } = useTheme();
+  const tooltipStyle = {
+    backgroundColor: themeMeta.tooltipBg,
+    borderColor: themeMeta.tooltipBorder,
+    borderRadius: '12px',
+    fontSize: '12px',
+    color: themeMeta.tooltipText,
+    backdropFilter: 'blur(12px)',
+  };
 
-export function TransactionsByBankChart({ data = [] }) {
   return (
     <div className="glass-card rounded-2xl p-5">
       <h4 className="text-sm font-semibold text-white">
@@ -32,24 +37,21 @@ export function TransactionsByBankChart({ data = [] }) {
       <div className="h-64 mt-4">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={data}>
-            <CartesianGrid
-              strokeDasharray="3 3"
-              stroke="rgba(255,255,255,0.08)"
-            />
-            <XAxis dataKey="bank" stroke="#cbd5e1" fontSize={12} />
-            <YAxis stroke="#cbd5e1" fontSize={12} />
-            <Tooltip contentStyle={TOOLTIP_STYLE} />
+            <CartesianGrid strokeDasharray="3 3" stroke={themeMeta.chartGrid} />
+            <XAxis dataKey="bank" stroke={themeMeta.chartAxis} fontSize={12} />
+            <YAxis stroke={themeMeta.chartAxis} fontSize={12} />
+            <Tooltip contentStyle={tooltipStyle} />
             <Legend wrapperStyle={{ fontSize: '12px' }} />
             <Bar
               dataKey="outgoingTransactions"
               name="Outgoing Txns"
-              fill="#38bdf8"
+              fill={themeMeta.barPrimary}
               radius={[8, 8, 0, 0]}
             />
             <Bar
               dataKey="accounts"
               name="Accounts"
-              fill="#8b5cf6"
+              fill={themeMeta.barSecondary}
               radius={[8, 8, 0, 0]}
             />
           </BarChart>
@@ -57,9 +59,21 @@ export function TransactionsByBankChart({ data = [] }) {
       </div>
     </div>
   );
-}
+});
 
-export function ActivityTimelineChart({ data = [] }) {
+export const ActivityTimelineChart = memo(function ActivityTimelineChart({
+  data = [],
+}) {
+  const { themeMeta } = useTheme();
+  const tooltipStyle = {
+    backgroundColor: themeMeta.tooltipBg,
+    borderColor: themeMeta.tooltipBorder,
+    borderRadius: '12px',
+    fontSize: '12px',
+    color: themeMeta.tooltipText,
+    backdropFilter: 'blur(12px)',
+  };
+
   return (
     <div className="glass-card rounded-2xl p-5">
       <h4 className="text-sm font-semibold text-white">
@@ -73,28 +87,37 @@ export function ActivityTimelineChart({ data = [] }) {
           <AreaChart data={data}>
             <defs>
               <linearGradient id="txnGrad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="5%" stopColor="#38bdf8" stopOpacity={0.45} />
-                <stop offset="65%" stopColor="#8b5cf6" stopOpacity={0.18} />
-                <stop offset="95%" stopColor="#8b5cf6" stopOpacity={0.02} />
+                <stop
+                  offset="5%"
+                  stopColor={themeMeta.barPrimary}
+                  stopOpacity={0.45}
+                />
+                <stop
+                  offset="65%"
+                  stopColor={themeMeta.barSecondary}
+                  stopOpacity={0.18}
+                />
+                <stop
+                  offset="95%"
+                  stopColor={themeMeta.barSecondary}
+                  stopOpacity={0.02}
+                />
               </linearGradient>
             </defs>
-            <CartesianGrid
-              strokeDasharray="3 3"
-              stroke="rgba(255,255,255,0.08)"
-            />
+            <CartesianGrid strokeDasharray="3 3" stroke={themeMeta.chartGrid} />
             <XAxis
               dataKey="date"
-              stroke="#cbd5e1"
+              stroke={themeMeta.chartAxis}
               fontSize={11}
               tickFormatter={(d) => String(d).slice(5)}
             />
-            <YAxis stroke="#cbd5e1" fontSize={12} />
-            <Tooltip contentStyle={TOOLTIP_STYLE} />
+            <YAxis stroke={themeMeta.chartAxis} fontSize={12} />
+            <Tooltip contentStyle={tooltipStyle} />
             <Area
               type="monotone"
               dataKey="transactions"
               name="Transactions"
-              stroke="#38bdf8"
+              stroke={themeMeta.barPrimary}
               strokeWidth={2.5}
               fillOpacity={1}
               fill="url(#txnGrad)"
@@ -104,9 +127,21 @@ export function ActivityTimelineChart({ data = [] }) {
       </div>
     </div>
   );
-}
+});
 
-export function BaselineComparisonChart({ data = [] }) {
+export const BaselineComparisonChart = memo(function BaselineComparisonChart({
+  data = [],
+}) {
+  const { themeMeta } = useTheme();
+  const tooltipStyle = {
+    backgroundColor: themeMeta.tooltipBg,
+    borderColor: themeMeta.tooltipBorder,
+    borderRadius: '12px',
+    fontSize: '12px',
+    color: themeMeta.tooltipText,
+    backdropFilter: 'blur(12px)',
+  };
+
   return (
     <div className="glass-card rounded-2xl p-5">
       <h4 className="text-sm font-semibold text-white">
@@ -118,24 +153,25 @@ export function BaselineComparisonChart({ data = [] }) {
       <div className="h-64 mt-4">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={data}>
-            <CartesianGrid
-              strokeDasharray="3 3"
-              stroke="rgba(255,255,255,0.08)"
+            <CartesianGrid strokeDasharray="3 3" stroke={themeMeta.chartGrid} />
+            <XAxis
+              dataKey="method"
+              stroke={themeMeta.chartAxis}
+              fontSize={11}
             />
-            <XAxis dataKey="method" stroke="#cbd5e1" fontSize={11} />
-            <YAxis domain={[0, 1]} stroke="#cbd5e1" fontSize={12} />
-            <Tooltip contentStyle={TOOLTIP_STYLE} />
+            <YAxis domain={[0, 1]} stroke={themeMeta.chartAxis} fontSize={12} />
+            <Tooltip contentStyle={tooltipStyle} />
             <Legend wrapperStyle={{ fontSize: '12px' }} />
             <Bar
               dataKey="precision"
               name="Precision"
-              fill="#38bdf8"
+              fill={themeMeta.barPrimary}
               radius={[6, 6, 0, 0]}
             />
             <Bar
               dataKey="recall"
               name="Recall"
-              fill="#818cf8"
+              fill={themeMeta.barSecondary}
               radius={[6, 6, 0, 0]}
             />
             <Bar
@@ -149,4 +185,4 @@ export function BaselineComparisonChart({ data = [] }) {
       </div>
     </div>
   );
-}
+});

@@ -9,6 +9,7 @@ import {
   Users,
 } from 'lucide-react';
 import RiskBadge from '../components/common/RiskBadge';
+import useDebounce from '../hooks/useDebounce';
 import { extractApiError, getPredictions } from '../services/api';
 
 const BANKS = [
@@ -36,6 +37,7 @@ export default function Accounts({ selectedDatasetId, analysisVersion }) {
   const [totalPages, setTotalPages] = useState(1);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState(null);
+  const debouncedSearch = useDebounce(filters.search, 250);
   const [demoExamples, setDemoExamples] = useState({
     highRiskAccount: null,
     lowRiskMerchant: null,
@@ -78,7 +80,7 @@ export default function Accounts({ selectedDatasetId, analysisVersion }) {
     try {
       const res = await getPredictions({
         datasetId: selectedDatasetId,
-        search: filters.search || undefined,
+        search: debouncedSearch || undefined,
         bank: filters.bank || undefined,
         accountType: filters.accountType || undefined,
         riskBand: filters.riskBand || undefined,
@@ -93,7 +95,16 @@ export default function Accounts({ selectedDatasetId, analysisVersion }) {
     } finally {
       setLoading(false);
     }
-  }, [selectedDatasetId, analysisVersion, filters]);
+  }, [
+    selectedDatasetId,
+    analysisVersion,
+    debouncedSearch,
+    filters.bank,
+    filters.accountType,
+    filters.riskBand,
+    filters.page,
+    filters.limit,
+  ]);
 
   useEffect(() => {
     loadAccounts();

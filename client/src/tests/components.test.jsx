@@ -6,6 +6,7 @@ import ConfusionMatrixCard from '../components/evaluation/ConfusionMatrixCard';
 import RiskScoreBreakdown from '../components/accounts/RiskScoreBreakdown';
 import Header from '../components/layout/Header';
 import Sidebar from '../components/layout/Sidebar';
+import { ThemeProvider } from '../context/ThemeContext';
 
 describe('NetraGraph UI Components', () => {
   it('renders RiskBadge for High, Medium, and Low bands', () => {
@@ -109,6 +110,42 @@ describe('NetraGraph UI Components', () => {
     expect(
       screen.getByText(/Legitimate Behaviour Adjustments Applied/i)
     ).toBeInTheDocument();
+  });
+
+  it('cycles through color themes when clicking the Header theme toggle', () => {
+    localStorage.clear();
+    render(
+      <ThemeProvider>
+        <Header
+          health={{ status: 'ok', database: { readyState: 1, status: 'connected' } }}
+          loadingHealth={false}
+          onRefreshHealth={vi.fn()}
+          datasets={[]}
+          selectedDatasetId=""
+          onSelectDataset={vi.fn()}
+          onRunAnalysis={vi.fn()}
+          runningAnalysis={false}
+        />
+      </ThemeProvider>
+    );
+
+    const toggleBtn = screen.getByRole('button', {
+      name: /Switch color theme/i,
+    });
+    expect(document.documentElement.dataset.theme).toBe('cosmic');
+    expect(toggleBtn).toHaveTextContent('Cosmic Blue');
+
+    fireEvent.click(toggleBtn);
+    expect(document.documentElement.dataset.theme).toBe('emerald');
+    expect(toggleBtn).toHaveTextContent('Emerald Cyber');
+
+    fireEvent.click(toggleBtn);
+    expect(document.documentElement.dataset.theme).toBe('violet');
+    expect(toggleBtn).toHaveTextContent('Solar Violet');
+
+    fireEvent.click(toggleBtn);
+    expect(document.documentElement.dataset.theme).toBe('arctic');
+    expect(toggleBtn).toHaveTextContent('Arctic Light');
   });
 
   it('renders ConfusionMatrixCard counts cleanly', () => {

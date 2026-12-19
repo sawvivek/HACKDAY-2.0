@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   AlertCircle,
   AlertTriangle,
@@ -26,6 +26,7 @@ import {
 import StatCard from '../components/dashboard/StatCard';
 import ConfusionMatrixCard from '../components/evaluation/ConfusionMatrixCard';
 import { BaselineComparisonChart } from '../components/dashboard/TransactionChart';
+import { useTheme } from '../context/ThemeContext';
 import {
   extractApiError,
   getEvaluationMetrics,
@@ -47,21 +48,24 @@ const DEFAULT_WEIGHTS = {
   structuring: 5,
 };
 
-const TOOLTIP_STYLE = {
-  backgroundColor: 'rgba(8, 15, 38, 0.92)',
-  borderColor: 'rgba(255, 255, 255, 0.16)',
-  borderRadius: '12px',
-  fontSize: '12px',
-  color: '#f8fafc',
-  backdropFilter: 'blur(12px)',
-};
-
 export default function Evaluation({
   selectedDatasetId,
   analysisVersion,
   onRunAnalysis,
   runningAnalysis,
 }) {
+  const { themeMeta } = useTheme();
+  const tooltipStyle = useMemo(
+    () => ({
+      backgroundColor: themeMeta.tooltipBg,
+      borderColor: themeMeta.tooltipBorder,
+      borderRadius: '12px',
+      fontSize: '12px',
+      color: themeMeta.tooltipText,
+      backdropFilter: 'blur(12px)',
+    }),
+    [themeMeta]
+  );
   const [evaluation, setEvaluation] = useState(null);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState(null);
@@ -320,17 +324,25 @@ export default function Evaluation({
               <LineChart data={thresholdSweep}>
                 <CartesianGrid
                   strokeDasharray="3 3"
-                  stroke="rgba(255,255,255,0.08)"
+                  stroke={themeMeta.chartGrid}
                 />
-                <XAxis dataKey="threshold" stroke="#cbd5e1" fontSize={12} />
-                <YAxis domain={[0, 1]} stroke="#cbd5e1" fontSize={12} />
-                <Tooltip contentStyle={TOOLTIP_STYLE} />
+                <XAxis
+                  dataKey="threshold"
+                  stroke={themeMeta.chartAxis}
+                  fontSize={12}
+                />
+                <YAxis
+                  domain={[0, 1]}
+                  stroke={themeMeta.chartAxis}
+                  fontSize={12}
+                />
+                <Tooltip contentStyle={tooltipStyle} />
                 <Legend wrapperStyle={{ fontSize: '12px' }} />
                 <Line
                   type="monotone"
                   dataKey="precision"
                   name="Precision"
-                  stroke="#38bdf8"
+                  stroke={themeMeta.barPrimary}
                   strokeWidth={2.5}
                 />
                 <Line
@@ -344,7 +356,7 @@ export default function Evaluation({
                   type="monotone"
                   dataKey="f1Score"
                   name="F1-Score"
-                  stroke="#34d399"
+                  stroke={themeMeta.barSecondary}
                   strokeWidth={2.5}
                 />
                 <Line
@@ -373,27 +385,31 @@ export default function Evaluation({
               <BarChart data={patternWiseEvaluation}>
                 <CartesianGrid
                   strokeDasharray="3 3"
-                  stroke="rgba(255,255,255,0.08)"
+                  stroke={themeMeta.chartGrid}
                 />
                 <XAxis
                   dataKey="patternType"
-                  stroke="#cbd5e1"
+                  stroke={themeMeta.chartAxis}
                   fontSize={10}
                   tickFormatter={(v) => v.replace(/_/g, ' ').slice(0, 12)}
                 />
-                <YAxis domain={[0, 1]} stroke="#cbd5e1" fontSize={12} />
-                <Tooltip contentStyle={TOOLTIP_STYLE} />
+                <YAxis
+                  domain={[0, 1]}
+                  stroke={themeMeta.chartAxis}
+                  fontSize={12}
+                />
+                <Tooltip contentStyle={tooltipStyle} />
                 <Legend wrapperStyle={{ fontSize: '12px' }} />
                 <Bar
                   dataKey="recall"
                   name="Account Recall"
-                  fill="#38bdf8"
+                  fill={themeMeta.barPrimary}
                   radius={[6, 6, 0, 0]}
                 />
                 <Bar
                   dataKey="networkRecall"
                   name="Ring Recall"
-                  fill="#34d399"
+                  fill={themeMeta.barSecondary}
                   radius={[6, 6, 0, 0]}
                 />
               </BarChart>

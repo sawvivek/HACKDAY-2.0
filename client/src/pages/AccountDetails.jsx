@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   AlertCircle,
   ArrowDownLeft,
@@ -8,6 +8,7 @@ import {
   Clock,
   FileText,
   Loader2,
+  Search,
 } from 'lucide-react';
 import RiskBadge from '../components/common/RiskBadge';
 import RiskScoreBreakdown from '../components/accounts/RiskScoreBreakdown';
@@ -26,9 +27,20 @@ function FeatureItem({ label, value }) {
 
 export default function AccountDetails({ selectedDatasetId, analysisVersion }) {
   const { accountId } = useParams();
+  const navigate = useNavigate();
+  const [jumpId, setJumpId] = useState('');
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState(null);
+
+  function handleQuickJump(e) {
+    e.preventDefault();
+    const cleaned = jumpId.trim().toUpperCase();
+    if (cleaned && cleaned !== accountId) {
+      navigate(`/accounts/${cleaned}`);
+      setJumpId('');
+    }
+  }
 
   useEffect(() => {
     if (!selectedDatasetId || !accountId) return;
@@ -122,7 +134,26 @@ export default function AccountDetails({ selectedDatasetId, analysisVersion }) {
           </div>
         </div>
 
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <form onSubmit={handleQuickJump} className="flex items-center gap-1.5">
+            <div className="relative">
+              <Search className="h-3.5 w-3.5 text-slate-400 absolute left-3 top-2" />
+              <input
+                type="text"
+                placeholder="Jump to Account ID"
+                value={jumpId}
+                onChange={(e) => setJumpId(e.target.value)}
+                className="w-40 glass-input rounded-full pl-8 pr-3 py-1.5 text-xs font-mono"
+              />
+            </div>
+            <button
+              type="submit"
+              className="btn-glass px-3 py-1.5 rounded-full text-xs font-medium cursor-pointer"
+            >
+              Go
+            </button>
+          </form>
+
           {(prediction?.detectedPatterns || []).map((pat) => (
             <span
               key={pat}
@@ -277,7 +308,7 @@ export default function AccountDetails({ selectedDatasetId, analysisVersion }) {
           </h4>
           <div className="overflow-x-auto max-h-72 overflow-y-auto">
             <table className="w-full text-left text-xs">
-              <thead className="text-slate-300 border-b border-white/10">
+              <thead className="text-slate-300 border-b border-white/10 sticky top-0 glass-panel backdrop-blur-md z-10">
                 <tr>
                   <th className="py-2 pr-3">Txn ID</th>
                   <th className="py-2 pr-3">Timestamp</th>
@@ -324,7 +355,7 @@ export default function AccountDetails({ selectedDatasetId, analysisVersion }) {
         </h4>
         <div className="overflow-x-auto max-h-72 overflow-y-auto">
           <table className="w-full text-left text-xs">
-            <thead className="text-slate-300 border-b border-white/10">
+            <thead className="text-slate-300 border-b border-white/10 sticky top-0 glass-panel backdrop-blur-md z-10">
               <tr>
                 <th className="py-2 pr-3">Txn ID</th>
                 <th className="py-2 pr-3">Timestamp</th>

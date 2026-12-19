@@ -17,11 +17,20 @@ export default function Layout({
 }) {
   return (
     <div className="relative min-h-screen flex text-slate-100 overflow-x-hidden">
-      {/* Cosmic ambient glow accents inspired by glassmorphic reference */}
+      {/* Theme-reactive ambient glow orbs */}
       <div className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
-        <div className="absolute -top-24 left-1/4 h-96 w-96 rounded-full bg-cyan-500/15 blur-[130px]" />
-        <div className="absolute top-1/3 right-1/6 h-[420px] w-[420px] rounded-full bg-violet-600/20 blur-[140px]" />
-        <div className="absolute -bottom-24 left-1/2 h-80 w-96 rounded-full bg-blue-600/15 blur-[130px]" />
+        <div
+          className="absolute -top-24 left-1/4 h-96 w-96 rounded-full blur-[130px] transition-colors duration-300"
+          style={{ background: 'var(--ng-orb-1)' }}
+        />
+        <div
+          className="absolute top-1/3 right-1/6 h-[420px] w-[420px] rounded-full blur-[140px] transition-colors duration-300"
+          style={{ background: 'var(--ng-orb-2)' }}
+        />
+        <div
+          className="absolute -bottom-24 left-1/2 h-80 w-96 rounded-full blur-[130px] transition-colors duration-300"
+          style={{ background: 'var(--ng-orb-3)' }}
+        />
       </div>
 
       <Sidebar />
@@ -55,7 +64,7 @@ export default function Layout({
           )}
           {children}
         </main>
-        <footer className="px-6 py-2.5 border-t border-white/10 bg-[#050a1c]/65 backdrop-blur-md text-[11px] text-slate-400 flex flex-wrap items-center justify-between gap-2">
+        <footer className="px-6 py-2.5 border-t ng-footer-surface backdrop-blur-md text-[11px] text-slate-400 flex flex-wrap items-center justify-between gap-2">
           <span>
             SIMULATION — SYNTHETIC DATA ONLY • A risk flag is not proof of
             wrongdoing. Results are intended for human review.
