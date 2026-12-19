@@ -1,0 +1,28 @@
+{
+  "name": "netragraph-server",
+  "version": "1.0.0",
+  "description": "NetraGraph Cross-Bank Mule Network Detection Backend",
+  "type": "module",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node ./node_modules/nodemon/bin/nodemon.js src/server.js",
+    "test": "node ./node_modules/vitest/vitest.mjs run",
+    "test:watch": "node ./node_modules/vitest/vitest.mjs"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "csv-stringify": "^6.5.2",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "graphology": "^0.26.0",
+    "graphology-metrics": "^2.4.0",
+    "mongoose": "^8.9.5",
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.9",
+    "supertest": "^7.0.0",
+    "vitest": "^3.0.7"
+  }
+}
