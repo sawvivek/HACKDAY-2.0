@@ -172,10 +172,34 @@ export function buildGraph(accounts = [], transactions = []) {
   };
 }
 
+const MAX_CACHED_GRAPHS = 5;
+const graphCache = new Map();
+
+export function invalidateGraphCache(datasetId) {
+  if (!datasetId) {
+    graphCache.clear();
+    return;
+  }
+  graphCache.delete(String(datasetId));
+}
+
 /**
  * Loads Account & Transaction collections for a datasetId and constructs the graph.
+ * Uses a bounded in-memory LRU cache so repeated cluster/account queries avoid
+ * reloading thousands of transactions from MongoDB.
  */
-export async function buildGraphForDataset(datasetId) {
+export async function buildGraphForDataset(
+  datasetId,
+  { forceRebuild = false } = {}
+) {
+  const key = String(datasetId);
+  if (!forceRebuild && graphCache.has(key)) {
+    const cached = graphCache.get(key);
+    graphCache.delete(key);
+    graphCache.set(key, cached);
+    return cached;
+  }
+
   const [accounts, transactions] = await Promise.all([
     Account.find({ datasetId })
       .select('accountId bank accountType openDate -_id')
@@ -188,7 +212,15 @@ export async function buildGraphForDataset(datasetId) {
       .lean(),
   ]);
 
-  return buildGraph(accounts, transactions);
+  const graph = buildGraph(accounts, transactions);
+
+  if (graphCache.size >= MAX_CACHED_GRAPHS) {
+    const oldestKey = graphCache.keys().next().value;
+    graphCache.delete(oldestKey);
+  }
+  graphCache.set(key, graph);
+
+  return graph;
 }
 
 export function getIncomingNeighbours(graph, accountId) {

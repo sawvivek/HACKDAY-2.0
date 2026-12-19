@@ -1,21 +1,32 @@
-import { useCallback, useEffect, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { Loader2 } from 'lucide-react';
 import Layout from './components/layout/Layout';
 import Dashboard from './pages/Dashboard';
-import Network from './pages/Network';
-import Accounts from './pages/Accounts';
-import AccountDetails from './pages/AccountDetails';
-import Clusters from './pages/Clusters';
-import Evaluation from './pages/Evaluation';
-import ReviewQueue from './pages/ReviewQueue';
-import DatasetManagement from './pages/DatasetManagement';
-import About from './pages/About';
 import {
   extractApiError,
   getDatasets,
   getHealth,
   runFullAnalysis,
 } from './services/api';
+
+const Network = lazy(() => import('./pages/Network'));
+const Accounts = lazy(() => import('./pages/Accounts'));
+const AccountDetails = lazy(() => import('./pages/AccountDetails'));
+const Clusters = lazy(() => import('./pages/Clusters'));
+const Evaluation = lazy(() => import('./pages/Evaluation'));
+const ReviewQueue = lazy(() => import('./pages/ReviewQueue'));
+const DatasetManagement = lazy(() => import('./pages/DatasetManagement'));
+const About = lazy(() => import('./pages/About'));
+
+function RouteLoader() {
+  return (
+    <div className="rounded-xl border border-slate-800 bg-[#0b1324] p-12 flex items-center justify-center gap-2 text-sm text-slate-300">
+      <Loader2 className="h-4 w-4 animate-spin text-cyan-400" />
+      Loading module...
+    </div>
+  );
+}
 
 export default function App() {
   const [health, setHealth] = useState(null);
@@ -26,6 +37,7 @@ export default function App() {
   const [loadingDatasets, setLoadingDatasets] = useState(true);
   const [selectedDatasetId, setSelectedDatasetId] = useState('');
   const [runningAnalysis, setRunningAnalysis] = useState(false);
+  const [analysisMessage, setAnalysisMessage] = useState(null);
   const [analysisVersion, setAnalysisVersion] = useState(0);
 
   const refreshHealth = useCallback(async () => {
@@ -65,15 +77,17 @@ export default function App() {
   }, [refreshHealth, refreshDatasets]);
 
   const handleRunAnalysis = useCallback(
-    async (datasetId) => {
+    async (datasetId, options = {}) => {
       const targetId = datasetId || selectedDatasetId;
       if (!targetId) return;
       setRunningAnalysis(true);
       setHealthError(null);
+      setAnalysisMessage(null);
       try {
-        await runFullAnalysis(targetId);
+        const res = await runFullAnalysis(targetId, options);
         await refreshDatasets();
         setAnalysisVersion((v) => v + 1);
+        setAnalysisMessage(res.message || 'Full analysis completed.');
       } catch (err) {
         setHealthError(extractApiError(err));
       } finally {
@@ -94,91 +108,97 @@ export default function App() {
         onSelectDataset={setSelectedDatasetId}
         onRunAnalysis={handleRunAnalysis}
         runningAnalysis={runningAnalysis}
+        analysisMessage={analysisMessage}
+        onClearAnalysisMessage={() => setAnalysisMessage(null)}
       >
-        <Routes>
-          <Route
-            path="/"
-            element={
-              <Dashboard
-                healthError={healthError}
-                datasets={datasets}
-                selectedDatasetId={selectedDatasetId}
-                onRunAnalysis={handleRunAnalysis}
-                runningAnalysis={runningAnalysis}
-                analysisVersion={analysisVersion}
-              />
-            }
-          />
-          <Route
-            path="/network"
-            element={
-              <Network
-                datasets={datasets}
-                selectedDatasetId={selectedDatasetId}
-                analysisVersion={analysisVersion}
-              />
-            }
-          />
-          <Route
-            path="/accounts"
-            element={
-              <Accounts
-                selectedDatasetId={selectedDatasetId}
-                analysisVersion={analysisVersion}
-              />
-            }
-          />
-          <Route
-            path="/accounts/:accountId"
-            element={
-              <AccountDetails
-                selectedDatasetId={selectedDatasetId}
-                analysisVersion={analysisVersion}
-              />
-            }
-          />
-          <Route
-            path="/clusters"
-            element={
-              <Clusters
-                selectedDatasetId={selectedDatasetId}
-                analysisVersion={analysisVersion}
-              />
-            }
-          />
-          <Route
-            path="/evaluation"
-            element={
-              <Evaluation
-                selectedDatasetId={selectedDatasetId}
-                analysisVersion={analysisVersion}
-              />
-            }
-          />
-          <Route
-            path="/review-queue"
-            element={
-              <ReviewQueue
-                selectedDatasetId={selectedDatasetId}
-                analysisVersion={analysisVersion}
-              />
-            }
-          />
-          <Route
-            path="/datasets"
-            element={
-              <DatasetManagement
-                datasets={datasets}
-                loadingDatasets={loadingDatasets}
-                selectedDatasetId={selectedDatasetId}
-                onSelectDataset={setSelectedDatasetId}
-                onRefreshDatasets={refreshDatasets}
-                onAnalysisCompleted={() => setAnalysisVersion((v) => v + 1)}
-              />
-            }
-          />
-          <Route path="/about" element={<About />} />
-        </Routes>
+        <Suspense fallback={<RouteLoader />}>
+          <Routes>
+            <Route
+              path="/"
+              element={
+                <Dashboard
+                  healthError={healthError}
+                  datasets={datasets}
+                  selectedDatasetId={selectedDatasetId}
+                  onRunAnalysis={handleRunAnalysis}
+                  runningAnalysis={runningAnalysis}
+                  analysisVersion={analysisVersion}
+                />
+              }
+            />
+            <Route
+              path="/network"
+              element={
+                <Network
+                  datasets={datasets}
+                  selectedDatasetId={selectedDatasetId}
+                  analysisVersion={analysisVersion}
+                />
+              }
+            />
+            <Route
+              path="/accounts"
+              element={
+                <Accounts
+                  selectedDatasetId={selectedDatasetId}
+                  analysisVersion={analysisVersion}
+                />
+              }
+            />
+            <Route
+              path="/accounts/:accountId"
+              element={
+                <AccountDetails
+                  selectedDatasetId={selectedDatasetId}
+                  analysisVersion={analysisVersion}
+                />
+              }
+            />
+            <Route
+              path="/clusters"
+              element={
+                <Clusters
+                  selectedDatasetId={selectedDatasetId}
+                  analysisVersion={analysisVersion}
+                />
+              }
+            />
+            <Route
+              path="/evaluation"
+              element={
+                <Evaluation
+                  selectedDatasetId={selectedDatasetId}
+                  analysisVersion={analysisVersion}
+                  onRunAnalysis={handleRunAnalysis}
+                  runningAnalysis={runningAnalysis}
+                />
+              }
+            />
+            <Route
+              path="/review-queue"
+              element={
+                <ReviewQueue
+                  selectedDatasetId={selectedDatasetId}
+                  analysisVersion={analysisVersion}
+                />
+              }
+            />
+            <Route
+              path="/datasets"
+              element={
+                <DatasetManagement
+                  datasets={datasets}
+                  loadingDatasets={loadingDatasets}
+                  selectedDatasetId={selectedDatasetId}
+                  onSelectDataset={setSelectedDatasetId}
+                  onRefreshDatasets={refreshDatasets}
+                  onAnalysisCompleted={() => setAnalysisVersion((v) => v + 1)}
+                />
+              }
+            />
+            <Route path="/about" element={<About />} />
+          </Routes>
+        </Suspense>
       </Layout>
     </BrowserRouter>
   );

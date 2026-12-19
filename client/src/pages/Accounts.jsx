@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ArrowRight, Loader2, Search, Users } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Loader2, Search, ShieldAlert, Users } from 'lucide-react';
 import RiskBadge from '../components/common/RiskBadge';
 import { extractApiError, getPredictions } from '../services/api';
 
@@ -29,6 +29,40 @@ export default function Accounts({ selectedDatasetId, analysisVersion }) {
   const [totalPages, setTotalPages] = useState(1);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState(null);
+  const [demoExamples, setDemoExamples] = useState({
+    highRiskAccount: null,
+    lowRiskMerchant: null,
+  });
+
+  useEffect(() => {
+    if (!selectedDatasetId) return;
+    Promise.all([
+      getPredictions({
+        datasetId: selectedDatasetId,
+        riskBand: 'High',
+        sortBy: 'riskScore',
+        sortDir: 'desc',
+        limit: 1,
+      }),
+      getPredictions({
+        datasetId: selectedDatasetId,
+        accountType: 'Merchant',
+        riskBand: 'Low',
+        sortBy: 'totalIncomingAmount',
+        sortDir: 'desc',
+        limit: 1,
+      }),
+    ])
+      .then(([highRes, merchRes]) => {
+        setDemoExamples({
+          highRiskAccount: highRes.data?.[0] || null,
+          lowRiskMerchant: merchRes.data?.[0] || null,
+        });
+      })
+      .catch(() => {
+        setDemoExamples({ highRiskAccount: null, lowRiskMerchant: null });
+      });
+  }, [selectedDatasetId, analysisVersion]);
 
   const loadAccounts = useCallback(async () => {
     if (!selectedDatasetId) return;
@@ -93,6 +127,58 @@ export default function Accounts({ selectedDatasetId, analysisVersion }) {
           </button>
         </form>
       </div>
+
+      {(demoExamples.highRiskAccount || demoExamples.lowRiskMerchant) && (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {demoExamples.highRiskAccount && (
+            <Link
+              to={`/accounts/${demoExamples.highRiskAccount.accountId}`}
+              className="p-4 rounded-xl border border-red-500/30 bg-red-500/5 hover:bg-red-500/10 flex items-center justify-between gap-3 transition"
+            >
+              <div className="flex items-center gap-3">
+                <ShieldAlert className="h-5 w-5 text-red-400 shrink-0" />
+                <div>
+                  <p className="text-xs font-semibold text-red-200">
+                    Top Flagged High-Risk Account
+                  </p>
+                  <p className="text-[11px] text-slate-300 mt-0.5 font-mono">
+                    {demoExamples.highRiskAccount.accountId} •{' '}
+                    {demoExamples.highRiskAccount.bank} • Score{' '}
+                    {demoExamples.highRiskAccount.riskScore}
+                  </p>
+                </div>
+              </div>
+              <span className="text-xs font-semibold text-red-300 inline-flex items-center gap-1 shrink-0">
+                Compare <ArrowRight className="h-3.5 w-3.5" />
+              </span>
+            </Link>
+          )}
+
+          {demoExamples.lowRiskMerchant && (
+            <Link
+              to={`/accounts/${demoExamples.lowRiskMerchant.accountId}`}
+              className="p-4 rounded-xl border border-emerald-500/30 bg-emerald-500/5 hover:bg-emerald-500/10 flex items-center justify-between gap-3 transition"
+            >
+              <div className="flex items-center gap-3">
+                <CheckCircle2 className="h-5 w-5 text-emerald-400 shrink-0" />
+                <div>
+                  <p className="text-xs font-semibold text-emerald-200">
+                    High-Volume Legitimate Merchant (False-Positive Test)
+                  </p>
+                  <p className="text-[11px] text-slate-300 mt-0.5 font-mono">
+                    {demoExamples.lowRiskMerchant.accountId} •{' '}
+                    {demoExamples.lowRiskMerchant.bank} • Score{' '}
+                    {demoExamples.lowRiskMerchant.riskScore}
+                  </p>
+                </div>
+              </div>
+              <span className="text-xs font-semibold text-emerald-300 inline-flex items-center gap-1 shrink-0">
+                Compare <ArrowRight className="h-3.5 w-3.5" />
+              </span>
+            </Link>
+          )}
+        </div>
+      )}
 
       <div className="rounded-xl border border-slate-800 bg-[#0b1324] p-4 flex flex-wrap items-end gap-3">
         <div>

@@ -6,6 +6,8 @@ import {
   CheckCircle2,
   Download,
   Loader2,
+  Play,
+  Sliders,
   Target,
   TrendingUp,
 } from 'lucide-react';
@@ -35,10 +37,28 @@ function fmtPct(val) {
   return `${(val * 100).toFixed(1)}%`;
 }
 
-export default function Evaluation({ selectedDatasetId, analysisVersion }) {
+const DEFAULT_WEIGHTS = {
+  fastPassThrough: 30,
+  fanInFanOut: 20,
+  circularFlow: 15,
+  layeringChain: 15,
+  newAccount: 10,
+  crossBankHopping: 5,
+  structuring: 5,
+};
+
+export default function Evaluation({
+  selectedDatasetId,
+  analysisVersion,
+  onRunAnalysis,
+  runningAnalysis,
+}) {
   const [evaluation, setEvaluation] = useState(null);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState(null);
+  const [showTuning, setShowTuning] = useState(false);
+  const [weights, setWeights] = useState(DEFAULT_WEIGHTS);
+  const [reviewThreshold, setReviewThreshold] = useState(40);
 
   useEffect(() => {
     if (!selectedDatasetId) return;
@@ -118,14 +138,115 @@ export default function Evaluation({ selectedDatasetId, analysisVersion }) {
           <AlertTriangle className="h-4 w-4 text-amber-400 shrink-0 mt-0.5" />
           <span>{disclaimer}</span>
         </div>
-        <a
-          href={getExportCsvUrl('evaluation', selectedDatasetId)}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-medium text-cyan-300"
-        >
-          <Download className="h-3.5 w-3.5" />
-          Export Evaluation CSV
-        </a>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setShowTuning((v) => !v)}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-medium text-slate-200 cursor-pointer"
+          >
+            <Sliders className="h-3.5 w-3.5 text-cyan-400" />
+            {showTuning ? 'Hide Weight Tuning' : 'Tune Weights'}
+          </button>
+          <a
+            href={getExportCsvUrl('evaluation', selectedDatasetId)}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-medium text-cyan-300"
+          >
+            <Download className="h-3.5 w-3.5" />
+            Export Evaluation CSV
+          </a>
+        </div>
       </div>
+
+      {showTuning && (
+        <div className="rounded-xl border border-cyan-500/30 bg-[#0b1324] p-5 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h4 className="text-sm font-semibold text-white">
+                Configurable Risk Scoring Weights &amp; Review Cutoff
+              </h4>
+              <p className="text-xs text-slate-400">
+                Adjust signal weights and re-run scoring &amp; evaluation live on the selected synthetic dataset.
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setWeights(DEFAULT_WEIGHTS);
+                  setReviewThreshold(40);
+                }}
+                className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 cursor-pointer"
+              >
+                Reset Defaults
+              </button>
+              <button
+                type="button"
+                disabled={runningAnalysis}
+                onClick={() =>
+                  onRunAnalysis?.(selectedDatasetId, {
+                    weights,
+                    reviewThreshold: Number(reviewThreshold),
+                  })
+                }
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-semibold text-xs disabled:opacity-50 cursor-pointer"
+              >
+                {runningAnalysis ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Play className="h-3.5 w-3.5" />
+                )}
+                Apply &amp; Re-Evaluate
+              </button>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+            {Object.entries(weights).map(([key, val]) => (
+              <div
+                key={key}
+                className="p-3 rounded-lg bg-[#070d1a] border border-slate-800"
+              >
+                <div className="flex justify-between mb-1">
+                  <span className="text-slate-300 font-mono">{key}</span>
+                  <span className="text-cyan-300 font-mono font-semibold">
+                    {val} pts
+                  </span>
+                </div>
+                <input
+                  type="range"
+                  min={0}
+                  max={50}
+                  value={val}
+                  onChange={(e) =>
+                    setWeights((prev) => ({
+                      ...prev,
+                      [key]: Number(e.target.value),
+                    }))
+                  }
+                  className="w-full accent-cyan-400"
+                />
+              </div>
+            ))}
+            <div className="p-3 rounded-lg bg-[#070d1a] border border-slate-800">
+              <div className="flex justify-between mb-1">
+                <span className="text-slate-300 font-mono">reviewCutoff</span>
+                <span className="text-amber-300 font-mono font-semibold">
+                  &ge; {reviewThreshold}
+                </span>
+              </div>
+              <input
+                type="range"
+                min={20}
+                max={80}
+                step={5}
+                value={reviewThreshold}
+                onChange={(e) => setReviewThreshold(Number(e.target.value))}
+                className="w-full accent-amber-400"
+              />
+            </div>
+          </div>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
         <StatCard

@@ -15,6 +15,7 @@ import {
 } from '../src/services/featureEngine.service.js';
 import {
   buildGraph,
+  buildGraphForDataset,
   findPaths,
   getConnectedComponents,
   getGraphStatistics,
@@ -22,6 +23,7 @@ import {
   getOutgoingNeighbours,
   getSubgraph,
   getUniqueCounterparties,
+  invalidateGraphCache,
 } from '../src/services/graphBuilder.service.js';
 
 const TEST_MONGO_URI =
@@ -383,5 +385,16 @@ describe('Phase 2 — Graph, Feature, Account, Transaction & Export APIs', () =>
     const txnCsv = await request(app).get('/api/export/transactions').query({ datasetId });
     expect(txnCsv.status).toBe(200);
     expect(txnCsv.text).toContain('transactionId,timestamp,fromAccount,toAccount');
+  });
+
+  it('caches built graph in memory by datasetId and supports explicit invalidation', async () => {
+    invalidateGraphCache(datasetId);
+    const firstGraph = await buildGraphForDataset(datasetId);
+    const secondGraph = await buildGraphForDataset(datasetId);
+    expect(secondGraph).toBe(firstGraph);
+
+    invalidateGraphCache(datasetId);
+    const rebuiltGraph = await buildGraphForDataset(datasetId);
+    expect(rebuiltGraph).not.toBe(firstGraph);
   });
 });

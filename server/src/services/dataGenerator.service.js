@@ -13,6 +13,7 @@ import Cluster from '../models/Cluster.js';
 import Evaluation from '../models/Evaluation.js';
 import DatasetRun from '../models/DatasetRun.js';
 import { createSeededRng } from '../utils/seededRandom.js';
+import { invalidateGraphCache } from './graphBuilder.service.js';
 
 const MS_PER_MINUTE = 60 * 1000;
 const MS_PER_HOUR = 60 * MS_PER_MINUTE;
@@ -1362,6 +1363,8 @@ export async function deleteDatasetById(datasetId) {
     Evaluation.deleteMany({ datasetId }),
     DatasetRun.deleteOne({ _id: datasetId }),
   ]);
+
+  invalidateGraphCache(datasetId);
 
   return existing;
 }

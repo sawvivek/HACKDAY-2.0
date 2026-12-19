@@ -1,3 +1,4 @@
+import { CheckCircle2, X } from 'lucide-react';
 import Sidebar from './Sidebar';
 import Header from './Header';
 
@@ -11,6 +12,8 @@ export default function Layout({
   onSelectDataset,
   onRunAnalysis,
   runningAnalysis,
+  analysisMessage,
+  onClearAnalysisMessage,
 }) {
   return (
     <div className="min-h-screen flex bg-[#070d1a] text-slate-100">
@@ -26,7 +29,25 @@ export default function Layout({
           onRunAnalysis={onRunAnalysis}
           runningAnalysis={runningAnalysis}
         />
-        <main className="flex-1 p-6 overflow-y-auto">{children}</main>
+        <main className="flex-1 p-6 overflow-y-auto space-y-4">
+          {analysisMessage && (
+            <div className="p-3.5 rounded-xl border border-emerald-500/40 bg-emerald-500/10 text-emerald-200 text-xs flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2">
+                <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
+                <span>{analysisMessage}</span>
+              </div>
+              <button
+                type="button"
+                onClick={onClearAnalysisMessage}
+                className="p-1 rounded hover:bg-emerald-500/20 text-emerald-300 cursor-pointer"
+                aria-label="Dismiss notification"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          )}
+          {children}
+        </main>
       </div>
     </div>
   );
