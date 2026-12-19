@@ -13,7 +13,7 @@ Suspicious funds frequently move through multiple intermediary accounts and fina
 1. Generate deterministic synthetic multi-bank transaction networks with both planted suspicious typologies and realistic high-volume legitimate hubs.
 2. Separate genuine commercial settlement cadence from rapid suspicious pass-through, circular flows, and multi-bank layering.
 3. Deliver explainable `0–100` risk scores, dynamic reason codes (`R1–R7`), interactive Cytoscape graph exploration, cluster inspection, and quantitative baseline/ablation evaluation without using Python anywhere.
-
+i
 ---
 
 ## Technology Stack (100% JavaScript — Zero Python)
@@ -109,6 +109,7 @@ Triggered via **Run Full Analysis** in the Header, Dashboard, or Dataset Managem
 ```text
 Hackday-2.0/
 ├── client/                  # React + Vite + Tailwind CSS + Cytoscape + Recharts
+│   ├── vercel.json          # SPA rewrite rules for standalone client deploy on Vercel
 │   ├── public/
 │   │   ├── favicon.svg      # Custom NetraGraph SVG browser tab icon
 │   │   ├── backgrounds/     # Curated cyber-glass backdrop imagery (command-globe.jpg, holographic-glass.jpg)
@@ -130,6 +131,8 @@ Hackday-2.0/
 │       ├── index.css
 │       └── main.jsx
 ├── server/                  # Express REST API + Pure JS Graph & Analytics Services
+│   ├── api/index.js         # Serverless Express adapter entrypoint for Vercel Functions
+│   ├── vercel.json          # Standalone backend rewrite + maxDuration config
 │   ├── src/
 │   │   ├── config/          # constants.js, db.js
 │   │   ├── controllers/     # dataset, account, transaction, analysis, evaluation, export
@@ -142,6 +145,8 @@ Hackday-2.0/
 │   │   └── server.js
 │   └── tests/               # dataGenerator.test.js, api.test.js, graphAndFeatures.test.js, detectionAndEvaluation.test.js
 ├── .gitignore
+├── vercel.json              # Root multi-service Vercel config (Vercel Services Beta)
+├── VERCEL_DEPLOYMENT.md     # Complete step-by-step Vercel + MongoDB Atlas guide
 └── README.md
 ```
 
@@ -181,6 +186,7 @@ npm run dev
 ```
 
 Open **http://localhost:5173** in your browser.
+- Want to host online? See the full step-by-step cloud guide in [VERCEL_DEPLOYMENT.md](VERCEL_DEPLOYMENT.md) (covers MongoDB Atlas, Vercel `client`/`server` configs, and environment variables).
 - Use **Dataset Management** → **Generate Dataset** (or select the active run) and click **Run Full Analysis** to populate all graphs, predictions, clusters, and metrics.
 - Switch between **Cosmic Blue**, **Emerald Cyber**, **Solar Violet**, and **Arctic Light** color themes, or **Command Ops**, **Holo Glass**, and **Minimal Mesh** backdrops from the top header controls.
 

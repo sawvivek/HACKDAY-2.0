@@ -7,6 +7,8 @@ const READY_STATE_LABELS = {
   3: 'disconnecting',
 };
 
+let cachedPromise = null;
+
 export async function connectDB(mongoUri = process.env.MONGO_URI) {
   if (!mongoUri) {
     throw new Error('MONGO_URI is not configured in environment variables.');
@@ -16,15 +18,25 @@ export async function connectDB(mongoUri = process.env.MONGO_URI) {
     return mongoose.connection;
   }
 
-  mongoose.set('strictQuery', true);
-  const conn = await mongoose.connect(mongoUri, {
-    serverSelectionTimeoutMS: 5000,
-  });
+  if (!cachedPromise) {
+    mongoose.set('strictQuery', true);
+    cachedPromise = mongoose
+      .connect(mongoUri, {
+        serverSelectionTimeoutMS: 5000,
+        maxPoolSize: 10,
+      })
+      .then((conn) => conn.connection)
+      .catch((err) => {
+        cachedPromise = null;
+        throw err;
+      });
+  }
 
-  return conn.connection;
+  return cachedPromise;
 }
 
 export async function disconnectDB() {
+  cachedPromise = null;
   if (mongoose.connection.readyState !== 0) {
     await mongoose.disconnect();
   }

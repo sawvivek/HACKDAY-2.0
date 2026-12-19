@@ -3,6 +3,9 @@
   "version": "1.0.0",
   "description": "NetraGraph Cross-Bank Mule Network Detection Backend",
   "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
   "main": "src/server.js",
   "scripts": {
     "start": "node src/server.js",

@@ -1,6 +1,7 @@
 import express from 'express';
 import cors from 'cors';
-import { getDbStatus } from './config/db.js';
+import mongoose from 'mongoose';
+import { connectDB, getDbStatus } from './config/db.js';
 import datasetRoutes from './routes/dataset.routes.js';
 import accountRoutes from './routes/account.routes.js';
 import transactionRoutes from './routes/transaction.routes.js';
@@ -17,23 +18,46 @@ export function createApp() {
     next();
   });
 
-  const allowedOrigin = process.env.CLIENT_URL || 'http://localhost:5173';
+  const rawOrigins = process.env.CLIENT_URL || 'http://localhost:5173';
+  const allowedOrigins = rawOrigins
+    .split(',')
+    .map((o) => o.trim().replace(/\/+$/, ''))
+    .filter(Boolean);
+
   app.use(
     cors({
-      origin: allowedOrigin,
+      origin(origin, callback) {
+        if (!origin) return callback(null, true);
+        const normalized = origin.replace(/\/+$/, '');
+        if (allowedOrigins.includes('*') || allowedOrigins.includes(normalized)) {
+          return callback(null, true);
+        }
+        return callback(new Error(`CORS blocked origin: ${origin}`));
+      },
       credentials: true,
     })
   );
   app.use(express.json({ limit: '2mb' }));
 
-  app.get('/', (req, res) => {
+  async function ensureDbSafe() {
+    if (mongoose.connection.readyState !== 1 && process.env.MONGO_URI) {
+      await connectDB(process.env.MONGO_URI);
+    }
+  }
+
+  app.get('/', async (req, res) => {
+    try {
+      await ensureDbSafe();
+    } catch {
+      // Surface degraded status rather than failing index diagnostics
+    }
     const db = getDbStatus();
     res.status(200).json({
       success: true,
       service: 'NetraGraph Backend API',
       status: db.readyState === 1 ? 'ok' : 'degraded',
       database: db.status,
-      frontendUrl: allowedOrigin,
+      frontendUrl: allowedOrigins[0] || rawOrigins,
       endpoints: {
         health: '/api/health',
         datasets: '/api/datasets',
@@ -46,7 +70,12 @@ export function createApp() {
     });
   });
 
-  app.get('/api/health', (req, res) => {
+  app.get('/api/health', async (req, res) => {
+    try {
+      await ensureDbSafe();
+    } catch {
+      // Keep /api/health returning 200 diagnostic JSON even before DB allowlist is set
+    }
     const db = getDbStatus();
     res.status(200).json({
       success: true,
@@ -58,6 +87,15 @@ export function createApp() {
       disclaimer:
         'SIMULATION — SYNTHETIC DATA ONLY. A risk flag is not proof of wrongdoing.',
     });
+  });
+
+  app.use('/api', async (req, res, next) => {
+    try {
+      await ensureDbSafe();
+      return next();
+    } catch (err) {
+      return next(err);
+    }
   });
 
   app.use('/api/datasets', datasetRoutes);
