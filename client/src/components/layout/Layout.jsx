@@ -1,4 +1,5 @@
 import { CheckCircle2, X } from 'lucide-react';
+import { useTheme } from '../../context/ThemeContext';
 import Sidebar from './Sidebar';
 import Header from './Header';
 
@@ -15,8 +16,33 @@ export default function Layout({
   analysisMessage,
   onClearAnalysisMessage,
 }) {
+  const { themeMeta, backdropMeta } = useTheme();
+
   return (
-    <div className="relative min-h-screen flex text-slate-100 overflow-x-hidden">
+    <div className="relative isolate min-h-screen flex text-slate-100 overflow-x-hidden">
+      {/* Custom generated cyber-glass background artwork layer */}
+      {backdropMeta?.image && (
+        <div
+          className="pointer-events-none fixed inset-0 -z-20 overflow-hidden"
+          aria-hidden="true"
+        >
+          <img
+            src={backdropMeta.image}
+            alt=""
+            decoding="async"
+            className="w-full h-full object-cover object-center transform-gpu scale-[1.02] transition-opacity duration-500"
+            style={{
+              opacity: themeMeta.backdropOpacity,
+              filter: themeMeta.backdropFilter,
+            }}
+          />
+          <div
+            className="absolute inset-0 transition-colors duration-300"
+            style={{ background: themeMeta.backdropScrim }}
+          />
+        </div>
+      )}
+
       {/* Theme-reactive ambient glow orbs */}
       <div className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
         <div

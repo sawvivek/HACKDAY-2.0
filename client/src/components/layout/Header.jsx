@@ -3,6 +3,7 @@ import {
   AlertTriangle,
   ArrowRight,
   CheckCircle2,
+  Image as ImageIcon,
   Loader2,
   Palette,
   RefreshCw,
@@ -22,7 +23,7 @@ export default function Header({
   runningAnalysis = false,
 }) {
   const [bannerDismissed, setBannerDismissed] = useState(false);
-  const { themeMeta, cycleTheme } = useTheme();
+  const { themeMeta, backdropMeta, cycleTheme, cycleBackdrop } = useTheme();
   const isConnected = health?.database?.readyState === 1;
   const activeDataset = datasets.find((d) => d._id === selectedDatasetId);
 
@@ -103,6 +104,17 @@ export default function Header({
               )}
             </button>
           )}
+
+          <button
+            type="button"
+            onClick={cycleBackdrop}
+            className="btn-glass inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium cursor-pointer"
+            aria-label="Switch background backdrop"
+            title="Switch background image (Command Ops / Holo Glass / Minimal Mesh)"
+          >
+            <ImageIcon className="h-3.5 w-3.5 text-cyan-300" />
+            <span className="hidden md:inline">{backdropMeta.label}</span>
+          </button>
 
           <button
             type="button"

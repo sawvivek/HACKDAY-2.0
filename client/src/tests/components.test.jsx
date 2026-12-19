@@ -146,6 +146,20 @@ describe('NetraGraph UI Components', () => {
     fireEvent.click(toggleBtn);
     expect(document.documentElement.dataset.theme).toBe('arctic');
     expect(toggleBtn).toHaveTextContent('Arctic Light');
+
+    const backdropBtn = screen.getByRole('button', {
+      name: /Switch background backdrop/i,
+    });
+    expect(document.documentElement.dataset.backdrop).toBe('globe');
+    expect(backdropBtn).toHaveTextContent('Command Ops');
+
+    fireEvent.click(backdropBtn);
+    expect(document.documentElement.dataset.backdrop).toBe('glass');
+    expect(backdropBtn).toHaveTextContent('Holo Glass');
+
+    fireEvent.click(backdropBtn);
+    expect(document.documentElement.dataset.backdrop).toBe('mesh');
+    expect(backdropBtn).toHaveTextContent('Minimal Mesh');
   });
 
   it('renders ConfusionMatrixCard counts cleanly', () => {
