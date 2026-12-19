@@ -60,6 +60,40 @@ export default function About() {
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="glass-card rounded-2xl overflow-hidden relative h-44 sm:h-48">
+          <img
+            src="/images/architecture-layers.jpg"
+            alt="Multi-layer cross-bank detection pipeline diagram"
+            className="w-full h-full object-cover"
+          />
+          <div className="ng-image-overlay absolute inset-0 bg-gradient-to-t from-[#040817]/95 via-[#040817]/35 to-transparent p-4 flex flex-col justify-end">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-cyan-300">
+              Layered Analytics Architecture
+            </p>
+            <p className="text-xs text-white mt-0.5">
+              Graph Builder → Behavioral Features → Detectors → Risk Scoring
+            </p>
+          </div>
+        </div>
+
+        <div className="glass-card rounded-2xl overflow-hidden relative h-44 sm:h-48">
+          <img
+            src="/images/graph-flow-showcase.jpg"
+            alt="Synthetic cross-bank telemetry flow illustration"
+            className="w-full h-full object-cover"
+          />
+          <div className="ng-image-overlay absolute inset-0 bg-gradient-to-t from-[#040817]/95 via-[#040817]/35 to-transparent p-4 flex flex-col justify-end">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-cyan-300">
+              False-Positive Defense
+            </p>
+            <p className="text-xs text-white mt-0.5">
+              Distinguishing rapid mule pass-through from predictable merchant settlements
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {sections.map((sec) => {
           const Icon = sec.icon;
           return (

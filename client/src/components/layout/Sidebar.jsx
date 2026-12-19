@@ -9,10 +9,10 @@ import {
   ListChecks,
   Menu,
   Network,
-  Sparkles,
   Users,
   X,
 } from 'lucide-react';
+import NetraGraphLogo from '../common/NetraGraphLogo';
 
 const navItems = [
   { to: '/', label: 'Overview', icon: Activity },
@@ -33,7 +33,7 @@ export default function Sidebar() {
       <div className="px-5 py-5 border-b border-white/10 flex items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <div className="h-10 w-10 rounded-2xl btn-glow flex items-center justify-center text-white shrink-0">
-            <Sparkles className="h-5 w-5" />
+            <NetraGraphLogo className="h-6 w-6" />
           </div>
           <div>
             <h1 className="text-base font-bold tracking-tight text-white">

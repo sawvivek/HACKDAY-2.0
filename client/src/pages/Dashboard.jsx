@@ -79,21 +79,36 @@ export default function Dashboard({
           </div>
         )}
 
-        <div className="glass-card rounded-3xl p-10 text-center">
-          <Users className="h-10 w-10 text-cyan-300 mx-auto" />
-          <h3 className="mt-3 text-xl font-bold text-white">
-            No Synthetic Datasets Found
-          </h3>
-          <p className="mt-1.5 text-sm text-slate-300 max-w-lg mx-auto">
-            Create your first synthetic cross-bank dataset in Dataset Management to inspect networks, risk scores, and evaluation metrics.
-          </p>
-          <Link
-            to="/datasets"
-            className="mt-5 inline-flex items-center gap-2 px-5 py-2.5 rounded-full btn-glow font-semibold text-sm"
-          >
-            Go to Dataset Management
-            <ArrowRight className="h-4 w-4" />
-          </Link>
+        <div className="glass-card rounded-3xl overflow-hidden">
+          <div className="relative h-48 sm:h-56 overflow-hidden">
+            <img
+              src="/images/graph-flow-showcase.jpg"
+              alt="NetraGraph cross-bank telemetry showcase"
+              className="w-full h-full object-cover"
+            />
+            <div className="ng-image-overlay absolute inset-0 bg-gradient-to-t from-[#040817] via-[#040817]/40 to-transparent flex items-end justify-center pb-5">
+              <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-xs font-medium text-white">
+                <Sparkles className="h-3.5 w-3.5 text-cyan-300" />
+                NetraGraph • Cross-Bank Mule Intelligence
+              </span>
+            </div>
+          </div>
+          <div className="p-8 sm:p-10 text-center">
+            <Users className="h-9 w-9 text-cyan-300 mx-auto" />
+            <h3 className="mt-3 text-xl font-bold text-white">
+              No Synthetic Datasets Found
+            </h3>
+            <p className="mt-1.5 text-sm text-slate-300 max-w-lg mx-auto">
+              Create your first synthetic cross-bank dataset in Dataset Management to inspect networks, risk scores, and evaluation metrics.
+            </p>
+            <Link
+              to="/datasets"
+              className="mt-5 inline-flex items-center gap-2 px-5 py-2.5 rounded-full btn-glow font-semibold text-sm"
+            >
+              Go to Dataset Management
+              <ArrowRight className="h-4 w-4" />
+            </Link>
+          </div>
         </div>
       </div>
     );
@@ -222,17 +237,43 @@ export default function Dashboard({
               </div>
 
               <div className="lg:col-span-5 space-y-3">
+                <Link
+                  to="/network"
+                  className="group relative block h-40 sm:h-44 rounded-2xl overflow-hidden glass-subcard border border-white/15 hover:border-cyan-300/45 transition-all"
+                >
+                  <img
+                    src="/images/architecture-layers.jpg"
+                    alt="Layered cross-bank graph architecture visualization"
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                  />
+                  <div className="ng-image-overlay absolute inset-0 bg-gradient-to-t from-[#040817]/95 via-[#040817]/35 to-transparent p-4 flex flex-col justify-end">
+                    <div className="flex items-center justify-between gap-2">
+                      <div>
+                        <p className="text-[11px] font-semibold uppercase tracking-wider text-cyan-300">
+                          4-Stage Graph Engine
+                        </p>
+                        <p className="text-xs font-medium text-white mt-0.5">
+                          Explore Cross-Bank Mule Clusters
+                        </p>
+                      </div>
+                      <span className="h-8 w-8 rounded-full bg-white/15 backdrop-blur-md border border-white/25 flex items-center justify-center text-white group-hover:translate-x-0.5 transition-transform">
+                        <ArrowRight className="h-4 w-4" />
+                      </span>
+                    </div>
+                  </div>
+                </Link>
+
                 {heroCards.map((card) => {
                   const Icon = card.icon;
                   return (
                     <Link
                       key={card.to}
                       to={card.to}
-                      className="group flex items-center justify-between gap-4 p-4 rounded-2xl glass-subcard hover:bg-white/[0.08] hover:border-cyan-300/35 transition-all"
+                      className="group flex items-center justify-between gap-3.5 p-3.5 rounded-2xl glass-subcard hover:bg-white/[0.08] hover:border-cyan-300/35 transition-all"
                     >
-                      <div className="flex items-center gap-3.5">
-                        <div className="h-11 w-11 rounded-full bg-white/10 border border-white/20 flex items-center justify-center text-cyan-300 group-hover:scale-105 transition-transform shrink-0">
-                          <Icon className="h-5 w-5" />
+                      <div className="flex items-center gap-3">
+                        <div className="h-10 w-10 rounded-full bg-white/10 border border-white/20 flex items-center justify-center text-cyan-300 group-hover:scale-105 transition-transform shrink-0">
+                          <Icon className="h-4 w-4" />
                         </div>
                         <div>
                           <h3 className="text-sm font-semibold text-white">
