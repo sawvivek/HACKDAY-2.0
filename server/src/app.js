@@ -70,20 +70,33 @@ export function createApp() {
     });
   });
 
+  function sanitizeDbError(err) {
+    if (!err?.message) return 'Database connection failed.';
+    return err.message.replace(/mongodb(\+srv)?:\/\/\S+/gi, '[REDACTED_URI]');
+  }
+
   app.get('/api/health', async (req, res) => {
+    let dbError = null;
     try {
       await ensureDbSafe();
-    } catch {
-      // Keep /api/health returning 200 diagnostic JSON even before DB allowlist is set
+    } catch (err) {
+      dbError = sanitizeDbError(err);
     }
     const db = getDbStatus();
+    if (!process.env.MONGO_URI && db.readyState !== 1 && !dbError) {
+      dbError = 'MONGO_URI environment variable is missing.';
+    }
     res.status(200).json({
       success: true,
       service: 'NetraGraph API',
       status: db.readyState === 1 ? 'ok' : 'degraded',
       timestamp: new Date().toISOString(),
       environment: process.env.NODE_ENV || 'development',
-      database: db,
+      database: {
+        ...db,
+        configured: Boolean(process.env.MONGO_URI) || db.readyState === 1,
+        ...(dbError ? { reason: dbError } : {}),
+      },
       disclaimer:
         'SIMULATION — SYNTHETIC DATA ONLY. A risk flag is not proof of wrongdoing.',
     });

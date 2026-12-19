@@ -22,7 +22,7 @@ export async function connectDB(mongoUri = process.env.MONGO_URI) {
     mongoose.set('strictQuery', true);
     cachedPromise = mongoose
       .connect(mongoUri, {
-        serverSelectionTimeoutMS: 5000,
+        serverSelectionTimeoutMS: 8000,
         maxPoolSize: 10,
       })
       .then((conn) => conn.connection)
