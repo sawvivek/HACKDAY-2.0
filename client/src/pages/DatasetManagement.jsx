@@ -1,27 +1,34 @@
 import { useState } from 'react';
 import {
-  Database,
-  PlusCircle,
-  Trash2,
-  Eye,
   AlertCircle,
   CheckCircle2,
+  Database,
+  Download,
+  Eye,
   Loader2,
   Play,
-  Download,
+  PlusCircle,
+  Trash2,
 } from 'lucide-react';
 import {
+  deleteDataset,
+  extractApiError,
   generateDataset,
   getDatasetById,
-  deleteDataset,
-  runFeatureExtraction,
   getExportCsvUrl,
-  extractApiError,
+  runFullAnalysis,
 } from '../services/api';
 
-export default function DatasetManagement({ datasets, loadingDatasets, onRefreshDatasets }) {
+export default function DatasetManagement({
+  datasets,
+  loadingDatasets,
+  selectedDatasetId,
+  onSelectDataset,
+  onRefreshDatasets,
+  onAnalysisCompleted,
+}) {
   const [form, setForm] = useState({
-    name: 'NetraGraph Sim Run #1',
+    name: 'NetraGraph Sim Run #2',
     seed: 'netragraph-2026',
     accountCount: 800,
     transactionCount: 10000,
@@ -34,7 +41,7 @@ export default function DatasetManagement({ datasets, loadingDatasets, onRefresh
   const [loadingDetails, setLoadingDetails] = useState(false);
   const [confirmDeleteId, setConfirmDeleteId] = useState(null);
   const [deletingId, setDeletingId] = useState(null);
-  const [extractingId, setExtractingId] = useState(null);
+  const [analyzingId, setAnalyzingId] = useState(null);
   const [statusMsg, setStatusMsg] = useState(null);
   const [errorMsg, setErrorMsg] = useState(null);
 
@@ -57,6 +64,7 @@ export default function DatasetManagement({ datasets, loadingDatasets, onRefresh
       setStatusMsg(
         `Generated "${res.data.name}" (${res.data.counts.accounts} accounts, ${res.data.counts.transactions} transactions) in MongoDB.`
       );
+      onSelectDataset?.(res.data._id);
       await onRefreshDatasets();
       await handleInspect(res.data._id);
     } catch (err) {
@@ -98,18 +106,20 @@ export default function DatasetManagement({ datasets, loadingDatasets, onRefresh
     }
   }
 
-  async function handleExtractFeatures(id) {
-    setExtractingId(id);
+  async function handleRunCompleteAnalysis(id) {
+    setAnalyzingId(id);
     setErrorMsg(null);
     setStatusMsg(null);
     try {
-      const res = await runFeatureExtraction(id);
+      const res = await runFullAnalysis(id);
       setStatusMsg(res.message);
+      onSelectDataset?.(id);
       await onRefreshDatasets();
+      onAnalysisCompleted?.();
     } catch (err) {
       setErrorMsg(extractApiError(err));
     } finally {
-      setExtractingId(null);
+      setAnalyzingId(null);
     }
   }
 
@@ -283,104 +293,155 @@ export default function DatasetManagement({ datasets, loadingDatasets, onRefresh
             </div>
           ) : (
             <div className="space-y-3">
-              {datasets.map((ds) => (
-                <div
-                  key={ds._id}
-                  className="p-4 rounded-xl border border-slate-800 bg-[#070d1a] flex flex-wrap items-center justify-between gap-4"
-                >
-                  <div>
-                    <div className="flex items-center gap-2.5">
-                      <h4 className="font-semibold text-white text-sm">
-                        {ds.name}
-                      </h4>
-                      <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-slate-800 text-cyan-300">
-                        seed: {ds.seed}
-                      </span>
-                      <span className="text-[11px] px-2 py-0.5 rounded bg-slate-800 text-slate-300">
-                        {ds.analysisStatus}
-                      </span>
-                    </div>
-                    <p className="text-xs text-slate-400 mt-1">
-                      {ds.counts.accounts} accounts • {ds.counts.transactions}{' '}
-                      transactions • {ds.counts.suspiciousNetworks} suspicious
-                      networks ({ds.counts.suspiciousAccounts} planted accts) •{' '}
-                      {ds.counts.legitimateHubs} legitimate hubs
-                    </p>
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => handleExtractFeatures(ds._id)}
-                      disabled={extractingId === ds._id}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 border border-cyan-500/30 disabled:opacity-50 cursor-pointer"
-                    >
-                      {extractingId === ds._id ? (
-                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                      ) : (
-                        <Play className="h-3.5 w-3.5" />
-                      )}
-                      {extractingId === ds._id ? 'Extracting...' : 'Extract Features'}
-                    </button>
-
-                    <a
-                      href={getExportCsvUrl('accounts', ds._id)}
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700"
-                    >
-                      <Download className="h-3.5 w-3.5" />
-                      Accts CSV
-                    </a>
-
-                    {ds.analysisStatus !== 'NOT_RUN' && (
-                      <a
-                        href={getExportCsvUrl('features', ds._id)}
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs bg-slate-800 hover:bg-slate-700 text-cyan-200 border border-slate-700"
-                      >
-                        <Download className="h-3.5 w-3.5" />
-                        Features CSV
-                      </a>
-                    )}
-
-                    <button
-                      type="button"
-                      onClick={() => handleInspect(ds._id)}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-blue-500/15 hover:bg-blue-500/25 text-blue-300 border border-blue-500/30 cursor-pointer"
-                    >
-                      <Eye className="h-3.5 w-3.5" />
-                      Inspect
-                    </button>
-
-                    {confirmDeleteId === ds._id ? (
-                      <div className="flex items-center gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => handleConfirmDelete(ds._id)}
-                          disabled={deletingId === ds._id}
-                          className="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-red-600 hover:bg-red-500 text-white cursor-pointer"
-                        >
-                          {deletingId === ds._id ? 'Deleting...' : 'Confirm'}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setConfirmDeleteId(null)}
-                          className="px-2.5 py-1.5 rounded-lg text-xs bg-slate-800 text-slate-300 cursor-pointer"
-                        >
-                          Cancel
-                        </button>
+              {datasets.map((ds) => {
+                const isActive = ds._id === selectedDatasetId;
+                return (
+                  <div
+                    key={ds._id}
+                    className={`p-4 rounded-xl border bg-[#070d1a] space-y-3 ${
+                      isActive ? 'border-cyan-500/50' : 'border-slate-800'
+                    }`}
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h4 className="font-semibold text-white text-sm">
+                            {ds.name}
+                          </h4>
+                          <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-slate-800 text-cyan-300">
+                            seed: {ds.seed}
+                          </span>
+                          <span
+                            className={`text-[11px] px-2 py-0.5 rounded font-medium ${
+                              ds.analysisStatus === 'COMPLETED'
+                                ? 'bg-emerald-500/15 text-emerald-300'
+                                : 'bg-slate-800 text-slate-300'
+                            }`}
+                          >
+                            {ds.analysisStatus}
+                          </span>
+                          {isActive && (
+                            <span className="text-[11px] px-2 py-0.5 rounded bg-cyan-500/15 text-cyan-300">
+                              Active
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-xs text-slate-400 mt-1">
+                          {ds.counts.accounts} accounts • {ds.counts.transactions}{' '}
+                          transactions • {ds.counts.suspiciousNetworks} suspicious
+                          networks ({ds.counts.suspiciousAccounts} planted accts) •{' '}
+                          {ds.counts.legitimateHubs} legitimate hubs
+                        </p>
                       </div>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => setConfirmDeleteId(ds._id)}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-red-500/10 hover:bg-red-500/20 text-red-300 border border-red-500/30 cursor-pointer"
+
+                      <div className="flex flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => handleRunCompleteAnalysis(ds._id)}
+                          disabled={analyzingId === ds._id}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-cyan-500 hover:bg-cyan-400 text-slate-950 disabled:opacity-50 cursor-pointer"
+                        >
+                          {analyzingId === ds._id ? (
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                          ) : (
+                            <Play className="h-3.5 w-3.5" />
+                          )}
+                          {analyzingId === ds._id
+                            ? 'Analyzing...'
+                            : ds.analysisStatus === 'COMPLETED'
+                              ? 'Re-run Analysis'
+                              : 'Run Analysis'}
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => handleInspect(ds._id)}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-blue-500/15 hover:bg-blue-500/25 text-blue-300 border border-blue-500/30 cursor-pointer"
+                        >
+                          <Eye className="h-3.5 w-3.5" />
+                          Inspect
+                        </button>
+
+                        {confirmDeleteId === ds._id ? (
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => handleConfirmDelete(ds._id)}
+                              disabled={deletingId === ds._id}
+                              className="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-red-600 hover:bg-red-500 text-white cursor-pointer"
+                            >
+                              {deletingId === ds._id ? 'Deleting...' : 'Confirm'}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setConfirmDeleteId(null)}
+                              className="px-2.5 py-1.5 rounded-lg text-xs bg-slate-800 text-slate-300 cursor-pointer"
+                            >
+                              Cancel
+                            </button>
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => setConfirmDeleteId(ds._id)}
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-red-500/10 hover:bg-red-500/20 text-red-300 border border-red-500/30 cursor-pointer"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                            Delete
+                          </button>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-800/70">
+                      <span className="text-[11px] text-slate-500 mr-1">
+                        Exports:
+                      </span>
+                      <a
+                        href={getExportCsvUrl('accounts', ds._id)}
+                        className="inline-flex items-center gap-1 px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-[11px] text-slate-200"
                       >
-                        <Trash2 className="h-3.5 w-3.5" />
-                        Delete
-                      </button>
-                    )}
+                        <Download className="h-3 w-3" />
+                        Accounts CSV
+                      </a>
+                      <a
+                        href={getExportCsvUrl('transactions', ds._id)}
+                        className="inline-flex items-center gap-1 px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-[11px] text-slate-200"
+                      >
+                        <Download className="h-3 w-3" />
+                        Transactions CSV
+                      </a>
+                      {ds.analysisStatus !== 'NOT_RUN' && (
+                        <a
+                          href={getExportCsvUrl('features', ds._id)}
+                          className="inline-flex items-center gap-1 px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-[11px] text-cyan-200"
+                        >
+                          <Download className="h-3 w-3" />
+                          Features CSV
+                        </a>
+                      )}
+                      {ds.analysisStatus === 'COMPLETED' && (
+                        <>
+                          <a
+                            href={getExportCsvUrl('predictions', ds._id)}
+                            className="inline-flex items-center gap-1 px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-[11px] text-cyan-200"
+                          >
+                            <Download className="h-3 w-3" />
+                            Predictions CSV
+                          </a>
+                          <a
+                            href={getExportCsvUrl('evaluation', ds._id)}
+                            className="inline-flex items-center gap-1 px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-[11px] text-emerald-200"
+                          >
+                            <Download className="h-3 w-3" />
+                            Evaluation CSV
+                          </a>
+                        </>
+                      )}
+                    </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>

@@ -10,6 +10,12 @@ const BANK_BORDER_COLORS = {
   'Bank Epsilon': '#f472b6',
 };
 
+const RISK_FILL_COLORS = {
+  High: '#dc2626',
+  Medium: '#d97706',
+  Low: '#059669',
+};
+
 const TYPE_FILL_COLORS = {
   Individual: '#1e293b',
   Merchant: '#0f766e',
@@ -26,6 +32,7 @@ export default function NetworkGraph({
   selectedNodeId = '',
   onSelectNode,
   onSelectEdge,
+  heightClass = 'h-[580px]',
 }) {
   const containerRef = useRef(null);
   const cyRef = useRef(null);
@@ -33,11 +40,9 @@ export default function NetworkGraph({
 
   const elements = useMemo(() => {
     const cyNodes = nodes.map((n) => {
-      const f = n.features;
-      const fastSignal =
-        f &&
-        f.financialFeatures?.passThroughRatio >= 0.7 &&
-        f.timingFeatures?.fastForwardingRatio >= 0.6;
+      const fillColor = n.riskBand
+        ? RISK_FILL_COLORS[n.riskBand] || '#059669'
+        : TYPE_FILL_COLORS[n.accountType] || '#1e293b';
 
       return {
         data: {
@@ -49,12 +54,12 @@ export default function NetworkGraph({
           inDegree: n.inDegree || 0,
           outDegree: n.outDegree || 0,
           totalVolume: n.totalVolume || 0,
-          borderColor: fastSignal
-            ? '#f59e0b'
-            : BANK_BORDER_COLORS[n.bank] || '#38bdf8',
-          fillColor: TYPE_FILL_COLORS[n.accountType] || '#1e293b',
+          riskScore: n.riskScore ?? null,
+          riskBand: n.riskBand ?? null,
+          clusterId: n.clusterId ?? null,
+          borderColor: BANK_BORDER_COLORS[n.bank] || '#38bdf8',
+          fillColor,
           isFocus: n.accountId === focusAccountId ? 1 : 0,
-          fastSignal: fastSignal ? 1 : 0,
         },
       };
     });
@@ -132,7 +137,7 @@ export default function NetworkGraph({
             'text-valign': 'bottom',
             'text-margin-y': 5,
             'text-background-color': '#070d1a',
-            'text-background-opacity': 0.75,
+            'text-background-opacity': 0.78,
             'text-background-padding': '2px',
             width: 'mapData(totalDegree, 1, 150, 24, 56)',
             height: 'mapData(totalDegree, 1, 150, 24, 56)',
@@ -142,7 +147,7 @@ export default function NetworkGraph({
           selector: 'node[isFocus = 1]',
           style: {
             'border-width': 5,
-            'border-color': '#22d3ee',
+            'border-color': '#ffffff',
             'font-weight': 'bold',
             color: '#ffffff',
           },
@@ -153,7 +158,7 @@ export default function NetworkGraph({
             'border-width': 5,
             'border-color': '#f8fafc',
             'overlay-color': '#38bdf8',
-            'overlay-opacity': 0.18,
+            'overlay-opacity': 0.22,
           },
         },
         {
@@ -192,21 +197,22 @@ export default function NetworkGraph({
     });
 
     cy.on('tap', 'node', (evt) => {
-      const data = evt.target.data();
-      onSelectNode?.(data.id);
+      onSelectNode?.(evt.target.data().id);
     });
 
     cy.on('tap', 'edge', (evt) => {
-      const data = evt.target.data();
-      onSelectEdge?.(data);
+      onSelectEdge?.(evt.target.data());
     });
 
     cy.on('mouseover', 'node', (evt) => {
       const d = evt.target.data();
+      const riskLabel = d.riskBand
+        ? `Risk: ${d.riskBand} (${d.riskScore})`
+        : 'Unscored';
       setHoverInfo({
         kind: 'node',
-        title: d.id,
-        subtitle: `${d.bank} • ${d.accountType}`,
+        title: `${d.id} • ${riskLabel}`,
+        subtitle: `${d.bank} • ${d.accountType}${d.clusterId ? ` • ${d.clusterId}` : ''}`,
         meta: `In: ${d.inDegree} | Out: ${d.outDegree} | Vol: $${Number(
           d.totalVolume
         ).toLocaleString()}`,
@@ -266,7 +272,9 @@ export default function NetworkGraph({
   }
 
   return (
-    <div className="relative rounded-xl border border-slate-800 bg-[#060b16] overflow-hidden h-[580px]">
+    <div
+      className={`relative rounded-xl border border-slate-800 bg-[#060b16] overflow-hidden ${heightClass}`}
+    >
       <div ref={containerRef} className="w-full h-full" />
 
       <div className="absolute top-3 left-3 flex flex-wrap items-center gap-2 pointer-events-none">
@@ -317,8 +325,21 @@ export default function NetworkGraph({
 
       <div className="absolute bottom-3 left-3 right-3 flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-lg bg-[#0b1324]/90 border border-slate-800 text-[11px] text-slate-300 pointer-events-none">
         <div className="flex flex-wrap items-center gap-3">
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-full bg-red-600" />
+            High Risk
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-full bg-amber-600" />
+            Medium Risk
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-full bg-emerald-600" />
+            Low Risk
+          </span>
+          <span className="text-slate-600">|</span>
           {Object.entries(BANK_BORDER_COLORS).map(([bank, color]) => (
-            <span key={bank} className="inline-flex items-center gap-1.5">
+            <span key={bank} className="inline-flex items-center gap-1">
               <span
                 className="h-2.5 w-2.5 rounded-full border-2"
                 style={{ borderColor: color }}
@@ -327,16 +348,10 @@ export default function NetworkGraph({
             </span>
           ))}
         </div>
-        <div className="flex items-center gap-3 text-slate-400">
-          <span className="inline-flex items-center gap-1.5">
-            <span className="w-4 border-t-2 border-dashed border-cyan-400" />
-            Cross-bank flow
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-full border-2 border-amber-400" />
-            Fast pass-through signal
-          </span>
-        </div>
+        <span className="inline-flex items-center gap-1.5 text-slate-400">
+          <span className="w-4 border-t-2 border-dashed border-cyan-400" />
+          Cross-bank edge
+        </span>
       </div>
     </div>
   );

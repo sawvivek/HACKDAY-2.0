@@ -5,7 +5,7 @@ const API_BASE_URL =
 
 const apiClient = axios.create({
   baseURL: API_BASE_URL,
-  timeout: 30000,
+  timeout: 60000,
   headers: {
     'Content-Type': 'application/json',
   },
@@ -53,8 +53,49 @@ export async function deleteDataset(id) {
   return data;
 }
 
+export async function runFullAnalysis(datasetId, options = {}) {
+  const { data } = await apiClient.post('/analysis/run', {
+    datasetId,
+    ...options,
+  });
+  return data;
+}
+
 export async function runFeatureExtraction(datasetId) {
   const { data } = await apiClient.post('/analysis/features/run', { datasetId });
+  return data;
+}
+
+export async function getDashboardSummary(datasetId) {
+  const { data } = await apiClient.get('/analysis/summary', {
+    params: datasetId ? { datasetId } : {},
+  });
+  return data;
+}
+
+export async function getPredictions(params = {}) {
+  const { data } = await apiClient.get('/analysis/predictions', { params });
+  return data;
+}
+
+export async function getClusters(datasetId) {
+  const { data } = await apiClient.get('/analysis/clusters', {
+    params: datasetId ? { datasetId } : {},
+  });
+  return data;
+}
+
+export async function getClusterDetails(clusterId, datasetId) {
+  const { data } = await apiClient.get(`/analysis/clusters/${clusterId}`, {
+    params: datasetId ? { datasetId } : {},
+  });
+  return data;
+}
+
+export async function getDetailedAccountAnalysis(accountId, datasetId) {
+  const { data } = await apiClient.get(`/analysis/account/${accountId}`, {
+    params: datasetId ? { datasetId } : {},
+  });
   return data;
 }
 
@@ -70,6 +111,11 @@ export async function getFeatures(params = {}) {
 
 export async function queryPaths(params = {}) {
   const { data } = await apiClient.get('/analysis/paths', { params });
+  return data;
+}
+
+export async function getAccounts(params = {}) {
+  const { data } = await apiClient.get('/accounts', { params });
   return data;
 }
 
@@ -90,6 +136,13 @@ export async function getAccountNetwork(accountId, params = {}) {
 export async function getAccountTransactions(accountId, params = {}) {
   const { data } = await apiClient.get(`/accounts/${accountId}/transactions`, {
     params,
+  });
+  return data;
+}
+
+export async function getEvaluationMetrics(datasetId) {
+  const { data } = await apiClient.get('/evaluation/metrics', {
+    params: datasetId ? { datasetId } : {},
   });
   return data;
 }

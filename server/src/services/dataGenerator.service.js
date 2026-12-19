@@ -8,6 +8,9 @@ import Account from '../models/Account.js';
 import Transaction from '../models/Transaction.js';
 import Label from '../models/Label.js';
 import Feature from '../models/Feature.js';
+import Prediction from '../models/Prediction.js';
+import Cluster from '../models/Cluster.js';
+import Evaluation from '../models/Evaluation.js';
 import DatasetRun from '../models/DatasetRun.js';
 import { createSeededRng } from '../utils/seededRandom.js';
 
@@ -1354,6 +1357,9 @@ export async function deleteDatasetById(datasetId) {
     Transaction.deleteMany({ datasetId }),
     Label.deleteMany({ datasetId }),
     Feature.deleteMany({ datasetId }),
+    Prediction.deleteMany({ datasetId }),
+    Cluster.deleteMany({ datasetId }),
+    Evaluation.deleteMany({ datasetId }),
     DatasetRun.deleteOne({ _id: datasetId }),
   ]);
 

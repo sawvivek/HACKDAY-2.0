@@ -1,36 +1,40 @@
 import { useCallback, useEffect, useState } from 'react';
-import { AlertCircle, CheckCircle2, Network as NetworkIcon } from 'lucide-react';
+import { AlertCircle, Network as NetworkIcon } from 'lucide-react';
 import GraphFilters from '../components/graph/GraphFilters';
 import NetworkGraph from '../components/graph/NetworkGraph';
 import NodeDetails from '../components/graph/NodeDetails';
 import {
   extractApiError,
-  getAccountDetails,
   getAccountNetwork,
+  getClusters,
+  getDetailedAccountAnalysis,
   getNetworkGraph,
-  runFeatureExtraction,
 } from '../services/api';
 
-export default function Network({ datasets, onRefreshDatasets }) {
+export default function Network({
+  datasets,
+  selectedDatasetId,
+  analysisVersion,
+}) {
   const [filters, setFilters] = useState({
-    datasetId: '',
     search: '',
     focusAccountId: '',
+    clusterId: '',
+    riskBand: '',
+    pattern: '',
     bank: '',
     accountType: '',
     limit: 100,
     layout: 'cose',
   });
 
+  const [clusters, setClusters] = useState([]);
   const [graphData, setGraphData] = useState({
     nodes: [],
     edges: [],
     statistics: null,
-    featuresExtracted: false,
   });
   const [loadingGraph, setLoadingGraph] = useState(false);
-  const [extractingFeatures, setExtractingFeatures] = useState(false);
-  const [statusMsg, setStatusMsg] = useState(null);
   const [errorMsg, setErrorMsg] = useState(null);
 
   const [selectedNodeId, setSelectedNodeId] = useState('');
@@ -40,20 +44,24 @@ export default function Network({ datasets, onRefreshDatasets }) {
   const [loadingDetail, setLoadingDetail] = useState(false);
 
   useEffect(() => {
-    if (!filters.datasetId && datasets.length > 0) {
-      setFilters((prev) => ({ ...prev, datasetId: datasets[0]._id }));
-    }
-  }, [datasets, filters.datasetId]);
+    if (!selectedDatasetId) return;
+    getClusters(selectedDatasetId)
+      .then((res) => setClusters(res.data || []))
+      .catch(() => setClusters([]));
+  }, [selectedDatasetId, analysisVersion]);
 
   const loadGraph = useCallback(async () => {
-    if (!filters.datasetId) return;
+    if (!selectedDatasetId) return;
     setLoadingGraph(true);
     setErrorMsg(null);
     try {
       const res = await getNetworkGraph({
-        datasetId: filters.datasetId,
+        datasetId: selectedDatasetId,
         bank: filters.bank || undefined,
         accountType: filters.accountType || undefined,
+        riskBand: filters.riskBand || undefined,
+        pattern: filters.pattern || undefined,
+        clusterId: filters.clusterId || undefined,
         focusAccountId: filters.focusAccountId || undefined,
         limit: filters.limit,
         hops: 1,
@@ -63,7 +71,6 @@ export default function Network({ datasets, onRefreshDatasets }) {
         nodes: res.data?.nodes || [],
         edges: res.data?.edges || [],
         statistics: res.statistics || null,
-        featuresExtracted: Boolean(res.featuresExtracted),
       });
     } catch (err) {
       setErrorMsg(extractApiError(err));
@@ -71,9 +78,13 @@ export default function Network({ datasets, onRefreshDatasets }) {
       setLoadingGraph(false);
     }
   }, [
-    filters.datasetId,
+    selectedDatasetId,
+    analysisVersion,
     filters.bank,
     filters.accountType,
+    filters.riskBand,
+    filters.pattern,
+    filters.clusterId,
     filters.focusAccountId,
     filters.limit,
   ]);
@@ -84,13 +95,14 @@ export default function Network({ datasets, onRefreshDatasets }) {
 
   const handleSelectNode = useCallback(
     async (accountId) => {
+      if (!selectedDatasetId) return;
       setSelectedNodeId(accountId);
       setSelectedEdge(null);
       setLoadingDetail(true);
       try {
         const [detailRes, netRes] = await Promise.all([
-          getAccountDetails(accountId, filters.datasetId),
-          getAccountNetwork(accountId, { datasetId: filters.datasetId, hops: 1 }),
+          getDetailedAccountAnalysis(accountId, selectedDatasetId),
+          getAccountNetwork(accountId, { datasetId: selectedDatasetId, hops: 1 }),
         ]);
         setNodeDetail(detailRes.data);
         setNodeNetwork(netRes.data);
@@ -100,7 +112,7 @@ export default function Network({ datasets, onRefreshDatasets }) {
         setLoadingDetail(false);
       }
     },
-    [filters.datasetId]
+    [selectedDatasetId]
   );
 
   const handleSelectEdge = useCallback((edgeData) => {
@@ -114,7 +126,11 @@ export default function Network({ datasets, onRefreshDatasets }) {
     e.preventDefault();
     const cleaned = filters.search.trim().toUpperCase();
     if (!cleaned) return;
-    setFilters((prev) => ({ ...prev, focusAccountId: cleaned }));
+    setFilters((prev) => ({
+      ...prev,
+      focusAccountId: cleaned,
+      clusterId: '',
+    }));
     handleSelectNode(cleaned);
   }
 
@@ -123,32 +139,23 @@ export default function Network({ datasets, onRefreshDatasets }) {
       ...prev,
       search: accountId,
       focusAccountId: accountId,
+      clusterId: '',
     }));
     handleSelectNode(accountId);
   }
 
-  function handleResetFocus() {
-    setFilters((prev) => ({ ...prev, search: '', focusAccountId: '' }));
-  }
-
-  async function handleRunFeatures() {
-    if (!filters.datasetId) return;
-    setExtractingFeatures(true);
-    setErrorMsg(null);
-    setStatusMsg(null);
-    try {
-      const res = await runFeatureExtraction(filters.datasetId);
-      setStatusMsg(res.message);
-      await loadGraph();
-      if (selectedNodeId) {
-        await handleSelectNode(selectedNodeId);
-      }
-      await onRefreshDatasets?.();
-    } catch (err) {
-      setErrorMsg(extractApiError(err));
-    } finally {
-      setExtractingFeatures(false);
-    }
+  function handleResetAll() {
+    setFilters({
+      search: '',
+      focusAccountId: '',
+      clusterId: '',
+      riskBand: '',
+      pattern: '',
+      bank: '',
+      accountType: '',
+      limit: 100,
+      layout: 'cose',
+    });
   }
 
   if (datasets.length === 0) {
@@ -156,10 +163,10 @@ export default function Network({ datasets, onRefreshDatasets }) {
       <div className="rounded-xl border border-dashed border-slate-700 bg-[#0b1324] p-10 text-center">
         <NetworkIcon className="h-10 w-10 text-cyan-400 mx-auto" />
         <h3 className="mt-3 text-base font-semibold text-white">
-          No Datasets Available for Graph Visualization
+          No Datasets Available
         </h3>
         <p className="mt-1 text-sm text-slate-400">
-          Generate a synthetic dataset in Dataset Management first to build and explore the transaction network.
+          Generate a synthetic dataset in Dataset Management first.
         </p>
       </div>
     );
@@ -174,22 +181,12 @@ export default function Network({ datasets, onRefreshDatasets }) {
         </div>
       )}
 
-      {statusMsg && (
-        <div className="p-3.5 rounded-xl border border-emerald-500/40 bg-emerald-500/10 text-emerald-200 text-xs flex items-center gap-2">
-          <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
-          <span>{statusMsg}</span>
-        </div>
-      )}
-
       <GraphFilters
-        datasets={datasets}
+        clusters={clusters}
         filters={filters}
         onChangeFilters={setFilters}
         onApplySearch={handleApplySearch}
-        onResetFocus={handleResetFocus}
-        onRunFeatures={handleRunFeatures}
-        extractingFeatures={extractingFeatures}
-        featuresExtracted={graphData.featuresExtracted}
+        onResetAll={handleResetAll}
       />
 
       {graphData.statistics && (
@@ -232,7 +229,7 @@ export default function Network({ datasets, onRefreshDatasets }) {
         <div className="xl:col-span-2 relative">
           {loadingGraph && (
             <div className="absolute inset-0 z-10 bg-[#060b16]/75 backdrop-blur-xs rounded-xl flex items-center justify-center text-sm text-cyan-300">
-              Building directed graph view...
+              Loading filtered network graph...
             </div>
           )}
           <NetworkGraph
@@ -254,8 +251,6 @@ export default function Network({ datasets, onRefreshDatasets }) {
             nodeNetwork={nodeNetwork}
             loadingDetail={loadingDetail}
             onFocusAccount={handleFocusAccount}
-            onRunFeatures={handleRunFeatures}
-            extractingFeatures={extractingFeatures}
           />
         </div>
       </div>

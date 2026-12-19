@@ -1,6 +1,8 @@
 import { stringify } from 'csv-stringify/sync';
 import Account from '../models/Account.js';
+import Evaluation from '../models/Evaluation.js';
 import Feature from '../models/Feature.js';
+import Prediction from '../models/Prediction.js';
 import Transaction from '../models/Transaction.js';
 import { AppError } from '../middleware/errorHandler.js';
 import { resolveDataset } from '../utils/datasetResolver.js';
@@ -120,6 +122,119 @@ export async function exportFeaturesCsv(req, res, next) {
     }));
 
     return sendCsv(res, `netragraph-features-${dataset.seed}.csv`, rows);
+  } catch (err) {
+    return next(err);
+  }
+}
+
+export async function exportPredictionsCsv(req, res, next) {
+  try {
+    const dataset = await resolveDataset(req.query.datasetId);
+    const predictions = await Prediction.find({ datasetId: dataset._id })
+      .sort({ riskScore: -1, accountId: 1 })
+      .lean();
+
+    if (predictions.length === 0) {
+      return next(
+        new AppError(
+          'No risk predictions available yet. Run POST /api/analysis/run first.',
+          404
+        )
+      );
+    }
+
+    const rows = predictions.map((p) => ({
+      accountId: p.accountId,
+      bank: p.bank,
+      accountType: p.accountType,
+      riskScore: p.riskScore,
+      riskBand: p.riskBand,
+      flaggedForReview: p.flaggedForReview,
+      clusterId: p.clusterId || '',
+      detectedPatterns: (p.detectedPatterns || []).join('|'),
+      reasonCodes: (p.reasonCodes || []).map((r) => r.code).join('|'),
+      supportingTransactionCount: (p.supportingTransactionIds || []).length,
+      passThroughRatio: p.featureSummary?.passThroughRatio ?? '',
+      estimatedMedianDwellHours:
+        p.featureSummary?.estimatedMedianDwellHours ?? '',
+      crossBankTransactionRatio:
+        p.featureSummary?.crossBankTransactionRatio ?? '',
+    }));
+
+    return sendCsv(res, `netragraph-predictions-${dataset.seed}.csv`, rows);
+  } catch (err) {
+    return next(err);
+  }
+}
+
+export async function exportEvaluationCsv(req, res, next) {
+  try {
+    const dataset = await resolveDataset(req.query.datasetId);
+    const evaluation = await Evaluation.findOne({ datasetId: dataset._id }).lean();
+
+    if (!evaluation) {
+      return next(
+        new AppError(
+          'No evaluation results available yet. Run POST /api/analysis/run first.',
+          404
+        )
+      );
+    }
+
+    const rows = [
+      {
+        section: 'METHOD_COMPARISON',
+        label: 'Naive Baseline',
+        precision: evaluation.baseline.precision,
+        recall: evaluation.baseline.recall,
+        f1Score: evaluation.baseline.f1Score,
+        falsePositives: evaluation.baseline.falsePositives,
+        falsePositiveRate: evaluation.baseline.falsePositiveRate,
+        ringRecall: evaluation.baseline.ringRecall,
+      },
+      {
+        section: 'METHOD_COMPARISON',
+        label: 'Ablation (No Dwell/Legitimacy)',
+        precision: evaluation.ablation.precision,
+        recall: evaluation.ablation.recall,
+        f1Score: evaluation.ablation.f1Score,
+        falsePositives: evaluation.ablation.falsePositives,
+        falsePositiveRate: evaluation.ablation.falsePositiveRate,
+        ringRecall: evaluation.ablation.ringRecall,
+      },
+      {
+        section: 'METHOD_COMPARISON',
+        label: 'Proposed NetraGraph',
+        precision: evaluation.proposed.precision,
+        recall: evaluation.proposed.recall,
+        f1Score: evaluation.proposed.f1Score,
+        falsePositives: evaluation.proposed.falsePositives,
+        falsePositiveRate: evaluation.proposed.falsePositiveRate,
+        ringRecall: evaluation.proposed.ringRecall,
+      },
+      ...evaluation.patternWiseEvaluation.map((pat) => ({
+        section: 'PATTERN_RECALL',
+        label: pat.patternType,
+        precision: '',
+        recall: pat.recall,
+        f1Score: '',
+        falsePositives: '',
+        falsePositiveRate: '',
+        ringRecall: pat.networkRecall,
+      })),
+      ...evaluation.legitimateHubAnalysis.byAccountType.map((hub) => ({
+        section: 'LEGITIMATE_HUB_FP',
+        label: hub.accountType,
+        precision: '',
+        recall: '',
+        f1Score: '',
+        falsePositives: hub.proposedFalsePositives,
+        falsePositiveRate: hub.proposedFpr,
+        ringRecall: '',
+      })),
+    ];
+
+    return sendCsv(res, `netragraph-evaluation-${dataset.seed}.csv`, rows);
   } catch (err) {
     return next(err);
   }

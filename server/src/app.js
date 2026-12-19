@@ -5,6 +5,7 @@ import datasetRoutes from './routes/dataset.routes.js';
 import accountRoutes from './routes/account.routes.js';
 import transactionRoutes from './routes/transaction.routes.js';
 import analysisRoutes from './routes/analysis.routes.js';
+import evaluationRoutes from './routes/evaluation.routes.js';
 import exportRoutes from './routes/export.routes.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 
@@ -38,6 +39,7 @@ export function createApp() {
   app.use('/api/accounts', accountRoutes);
   app.use('/api/transactions', transactionRoutes);
   app.use('/api/analysis', analysisRoutes);
+  app.use('/api/evaluation', evaluationRoutes);
   app.use('/api/export', exportRoutes);
 
   app.use(notFoundHandler);
