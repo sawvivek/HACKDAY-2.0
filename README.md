@@ -110,6 +110,7 @@ Open **http://localhost:5173** in your browser.
 
 ## Running Automated Tests
 
+### Backend (Vitest + Supertest)
 Ensure MongoDB is running on `127.0.0.1:27017`, then run:
 
 ```powershell
@@ -117,11 +118,19 @@ cd server
 npm test
 ```
 
-Test suites cover:
+Backend suites (`4` files, `27` tests) cover:
 - Seeded generator reproducibility, reference validation, and label isolation ([dataGenerator.test.js](server/tests/dataGenerator.test.js))
 - Dataset CRUD APIs & MongoDB persistence ([api.test.js](server/tests/api.test.js))
 - `MultiDirectedGraph` preservation, time-respecting paths, FIFO dwell approximation, graph caching, feature APIs & CSV exports ([graphAndFeatures.test.js](server/tests/graphAndFeatures.test.js))
 - All 6 pattern detectors, configurable scoring, clustering, evaluation experiments A–F, and full analysis pipeline APIs ([detectionAndEvaluation.test.js](server/tests/detectionAndEvaluation.test.js))
+
+### Frontend (Vitest + React Testing Library)
+```powershell
+cd client
+npm test
+```
+
+Frontend suites (`2` files, `9` tests) cover core UI components (`RiskBadge`, `Header`, `Sidebar`, `RiskScoreBreakdown`, `ConfusionMatrixCard`) and page flows/error handling (`Dashboard`, `ReviewQueue`, `DatasetManagement`, `About`) in [components.test.jsx](client/src/tests/components.test.jsx) and [pages.test.jsx](client/src/tests/pages.test.jsx).
 
 ---
 
